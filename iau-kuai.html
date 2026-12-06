@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>尋妖</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/share.css">
+  <link rel="stylesheet" href="css/iau-kuai.css">
+</head>
+<body>
+  <!-- All 14 yokai share this page. iau-kuai.html?name=lintoujie loads iau-kuai/lintoujie/lintoujie.json.
+       Screens switch with #arrive #talk #review #shop #battle #capture -->
+  <div id="bg" class="bg"></div>
+  <main id="stage">
+    <section class="screen" id="screen-arrive"></section>
+    <section class="screen" id="screen-talk"></section>
+    <section class="screen" id="screen-review"></section>
+    <section class="screen" id="screen-shop"></section>
+    <section class="screen" id="screen-battle"></section>
+    <section class="screen" id="screen-capture"></section>
+  </main>
+  <div class="bottombar hidden" id="bottombar">
+    <div class="meters" id="meters"></div>
+    <p class="bar-note hidden" id="bar-note"></p>
+    <div class="roll-status hidden" id="roll-status" role="img">
+      <span aria-hidden="true">擲筊</span>
+      <div class="roll-faces" aria-hidden="true"><i></i><i></i></div>
+    </div>
+  </div>
+  <button class="relic-float hidden" id="relic-btn" disabled></button>
+  <script src="js/rules.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/iau-kuai.js"></script>
+</body>
+</html>

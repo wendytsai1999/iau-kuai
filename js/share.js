@@ -1,0 +1,345 @@
+/* share.js — helpers used by every page: load data, save progress, popups, top bar, cards, diary. */
+
+/* ---------- load data ---------- */
+async function loadJSON(path) {
+  const res = await fetch(path, { cache: 'no-cache' });
+  if (!res.ok) throw new Error(`找不到檔案：${path}`);
+  const r = Rules.parseJSON(await res.text());
+  if (r.error) throw new Error(`${path} ${r.error}`);
+  return r.data;
+}
+const yokaiDir = id => `iau-kuai/${id}/`;
+const loadYokai = async id => Rules.norm(await loadJSON(`${yokaiDir(id)}${id}.json`));
+const SAMPLE_YOKAI = 'lintoujie';
+const yokaiImage = (id, file) => `${yokaiDir(id)}img/${file}`;
+let sampleData;
+
+/* 還沒填 = 不見、空的、null 或「待補…」。例外：「場景」、選項的「妖怪反應」和圖卡的「文化脈絡」本來就可以空著，空的就是空的；
+   「違反第幾條」跟著自己的題目走，不借 */
+const unfilled = v => v === undefined || v === null || v === '' || isTodo(v);
+function fillFromSample(value, sample, key = '', inOption = false) {
+  if (key === 'ruleNo') return value;
+  const optional = key === 'scene' || key === 'knowledge' || (inOption && key === 'reply');
+  if (optional ? (value === undefined || isTodo(value)) : unfilled(value)) return sample ?? value;
+  if (Array.isArray(value)) return value.map((item, index) => fillFromSample(item, sample?.[index]));
+  if (value && typeof value === 'object' && sample && typeof sample === 'object') {
+    // An unfinished answer borrows its reaction and scoring type together.
+    const isOption = 'text' in value || 'text' in sample;
+    if (isOption && unfilled(value.text) && typeof sample.text === 'string') return sample;
+    return Object.fromEntries([...new Set([...Object.keys(sample), ...Object.keys(value)])]
+      .map(k => [k, fillFromSample(value[k], sample[k], k, isOption)]));
+  }
+  return value;
+}
+
+/* 每隻妖怪一定玩得到：自己的 json 沒寫的欄位借林投姐的；整份讀不到（格式寫錯等）就整份借，
+   名字和地點用 data/list.json 的。格式錯誤會在主控台和資料檢查（.github/check.cjs）報出來。 */
+async function loadPlayableYokai(id) {
+  if (id === SAMPLE_YOKAI) return sampleData ??= loadYokai(id);
+  const sample = await loadPlayableYokai(SAMPLE_YOKAI);
+  let own;
+  try { own = await loadYokai(id); }
+  catch (e) { console.error(`${id}.json 讀不到，先整份借用 ${SAMPLE_YOKAI} 的資料：`, e); own = {}; }
+  const info = (await loadList()).find(y => y.id === id) || {};
+  const d = fillFromSample(own, sample);
+  return { ...d, name: own.name || info.name || id, place: own.place || info.place || '', faction: own.faction || sample.faction };
+}
+
+let listData;
+const loadList = () => listData ??= loadJSON('data/list.json').then(l => l.yokai.filter(y => y.show !== false));
+async function loadShared() {
+  const [settings, grandma, list] = await Promise.all([loadJSON('data/settings.json'), loadJSON('data/grandma.json'), loadList()]);
+  return { settings, grandma, list };
+}
+
+/* ---------- 日記等共用圖（之後放進 share-img/ 就會自動換上）----------
+   規則：靜態圖 → .webp；動畫 → .gif。
+   沒放圖之前，畫面用 CSS 畫的矩形代替。放了之後會設 CSS 變數 --名字-img 和 <html> 的 class has-名字-img。
+     share-img/diary.webp         日記本（攤開的書）  → 開場、規則日記、故事複習
+     share-img/diary-flip.gif     日記本翻頁（動畫）  → flipDiary()，播 DIARY_FLIP_MS 毫秒（地圖的規則日記）
+     share-img/diary-torn.gif     破爛日記翻頁（動畫）→ flipDiary(box, 'diary-torn')：開場「你往前翻，發現日記被撕掉了 14 頁」
+     share-img/diary-page.webp    日記紙（單張）      → diaryPage()：撕掉的一頁、解鎖的故事、日記按鈕、結局；背包裡的「阿嬤的話」 */
+const SHARE_PICS = {
+  diary: 'diary-upright.webp', 'diary-flip': 'diary-flip.gif', 'diary-torn': 'diary-torn.gif',
+  'diary-page': 'diary-page.webp', 'diary-page-wide': 'diary-page-wide.webp'
+};
+const DIARY_FLIP_MS = 3000; // 翻頁 GIF 播多久，兩個 GIF 都一樣長（12 格 × 0.25 秒）
+const sharePicSize = {}; // GIF 的長寬，翻頁時框照這個比例
+const sharePicFound = {};
+Object.entries(SHARE_PICS).forEach(([name, file]) => {
+  sharePicFound[name] = new Promise(resolve => {
+    const src = new URL(`share-img/${file}`, location.href).href, probe = new Image(); // 完整網址：CSS 變數裡的相對路徑會被當成相對於 css/ 資料夾
+    probe.onload = () => {
+      document.documentElement.style.setProperty(`--${name}-img`, `url("${src}")`);
+      document.documentElement.classList.add(`has-${name}-img`);
+      sharePicSize[name] = [probe.naturalWidth, probe.naturalHeight];
+      if (name === 'diary') document.documentElement.style.setProperty('--diary-ratio', probe.naturalWidth / probe.naturalHeight);
+      resolve(src);
+    };
+    probe.onerror = () => resolve(null);
+    probe.src = src;
+  });
+});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Play a page-turning GIF on a diary box (.diary-sheet or .rules-book).
+   which = 'diary-flip'（一般翻頁）或 'diary-torn'（破爛的日記）；沒那張就用 diary-flip。
+   GIF 不停重播，不換回靜態日記；播完第一輪（DIARY_FLIP_MS）才 resolve，讓下一步按鈕在那之後出現。
+   Without any GIF, the box shows a plain 「翻動中」 rectangle. */
+async function flipDiary(box, which = 'diary-flip') {
+  let src = await sharePicFound[which];
+  if (!src && which !== 'diary-flip') { which = 'diary-flip'; src = await sharePicFound[which]; }
+  if (src) {
+    box.style.setProperty('--flip-now', `url("${src}?t=${Date.now()}")`); // ?t= restarts the GIF from frame 1
+    const [w, h] = sharePicSize[which]; box.style.setProperty('--flip-ratio', `${w} / ${h}`);
+  }
+  box.classList.add('flipping');
+  await sleep(reducedMotion() ? 300 : DIARY_FLIP_MS);
+}
+
+/* Typewriter: types text into target, one character at a time. Resolves when done.
+   A new call on the same target stops the old one. 待補 text is shown as the 待補 box at once. */
+const typingRuns = new WeakMap();
+async function typeText(target, value, field, speed = 45) {
+  const run = {}; typingRuns.set(target, run);
+  target.replaceChildren();
+  if (value === undefined || value === null || isTodo(value) || reducedMotion()) { target.append(text(value, field)); return; }
+  for (const ch of Array.from(String(value))) {
+    if (typingRuns.get(target) !== run) return;
+    target.append(ch === '\n' ? el('br') : ch);
+    await sleep(speed);
+  }
+}
+
+/* ---------- progress (saved in the player's own browser) ---------- */
+const KEY_PROGRESS = 'iaukuai-progress', KEY_TRIP = 'iaukuai-trip', KEY_LEVEL = 'iaukuai-level';
+function getProgress() {
+  try {
+    const captured = JSON.parse(localStorage.getItem(KEY_PROGRESS))?.captured;
+    return { captured: Array.isArray(captured) ? captured : [] };
+  } catch { return { captured: [] }; }
+}
+const saveProgress = p => localStorage.setItem(KEY_PROGRESS, JSON.stringify(p));
+/* The current trip (relic, 擲筊, answers) lives in sessionStorage: a refresh keeps it, closing the tab drops it.
+   Captured yokai, coins, cards and diary live in localStorage and stay. */
+const tripStore = sessionStorage;
+function resetAll() { localStorage.removeItem(KEY_PROGRESS); [KEY_TRIP, KEY_LEVEL].forEach(k => tripStore.removeItem(k)); }
+function getTrip() { try { return JSON.parse(tripStore.getItem(KEY_TRIP)); } catch (e) { return null; } }
+const saveTrip = t => tripStore.setItem(KEY_TRIP, JSON.stringify(t));
+const clearTrip = () => tripStore.removeItem(KEY_TRIP);
+
+/* ---------- DOM helper ---------- */
+function el(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (v !== false && v !== null && v !== undefined) e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return e;
+}
+const isTodo = v => Rules.isTodo(v);
+const $ = id => document.getElementById(id);
+
+function text(v, field = '') {
+  if (v === undefined || v === null || v === '' || isTodo(v)) {
+    return field ? el('span', { class: 'todo', 'aria-hidden': 'true' }) : document.createTextNode('');
+  }
+  const f = document.createDocumentFragment();
+  String(v).split('\n').forEach((line, i) => { if (i) f.append(el('br')); f.append(line); });
+  return f;
+}
+
+/* 日記的一頁 = 日記紙（diary-page.webp，沒放時是矩形）＋ 上面的半透明白色遮罩寫字 */
+const diaryPage = (...kids) => el('div', { class: 'diary-box diary-page' }, el('div', { class: 'diary-mask' }, ...kids));
+
+/* mark = { side: 'general' | 'special', no: 違反第幾條 (1 起算，可省略) }：亮出違反的那一條；沒寫第幾條就亮整組 */
+function rulesSpread(general, title, specific, heading, mark) {
+  const list = (side, rules, field) => el('ol', { class: mark && mark.side === side && !mark.no ? 'broken' : '' },
+    rules.map((rule, i) => el('li', { class: mark && mark.side === side && mark.no === i + 1 ? 'broken' : '' }, text(rule, field))));
+  return el('div', { class: 'rules-book diary-box' },
+    el('section', { class: 'rules-page diary-mask' },
+      heading ? el('h2', {}, heading) : null,
+      el('h3', {}, '通則'), list('general', general, '')),
+    el('section', { class: 'rules-page diary-mask' },
+      el('h3', {}, title), list('special', specific, 'rules')));
+}
+
+function img(path, { cls = '', alt = '', placeholder = alt } = {}) {
+  const box = el('div', { class: 'pic ' + cls });
+  const missing = () => {
+    box.classList.add('missing');
+    box.replaceChildren(placeholder ? el('span', { class: 'missing-label' }, placeholder) : '');
+  };
+  if (!path || isTodo(path)) { missing(); return box; }
+  const i = el('img', { src: path, alt, loading: 'lazy' });
+  i.addEventListener('error', () => {
+    const fallback = sampleImage(path);
+    if (fallback && i.getAttribute('src') !== fallback) i.src = fallback;
+    else missing();
+  });
+  box.append(i);
+  return box;
+}
+
+function sampleImage(path) {
+  const match = /^iau-kuai\/([^/]+)\/img\/([^/]+\.webp)$/.exec(path);
+  return match && match[1] !== SAMPLE_YOKAI ? yokaiImage(SAMPLE_YOKAI, match[2]) : null;
+}
+
+/* Popup */
+function popup(content, { button = '知道了' } = {}) {
+  return new Promise(done => {
+    const close = () => { mask.classList.remove('show'); setTimeout(() => mask.remove(), 250); done(); };
+    const mask = el('div', { class: 'mask' }, el('div', { class: 'popup', role: 'dialog' }, content, el('button', { class: 'btn primary', onclick: close }, button)));
+    document.body.append(mask);
+    requestAnimationFrame(() => mask.classList.add('show'));
+  });
+}
+
+/* Yes/no popup. Resolves true when the player picks yes. */
+function ask(content, { yes = '確定', no = '取消' } = {}) {
+  return new Promise(done => {
+    const close = v => { mask.classList.remove('show'); setTimeout(() => mask.remove(), 250); done(v); };
+    const mask = el('div', { class: 'mask' }, el('div', { class: 'popup', role: 'dialog' }, content,
+      el('div', { class: 'row' }, el('button', { class: 'btn', onclick: () => close(false) }, no), el('button', { class: 'btn primary', onclick: () => close(true) }, yes))));
+    document.body.append(mask);
+    requestAnimationFrame(() => mask.classList.add('show'));
+  });
+}
+
+function showError(e, box = document.querySelector('main') || document.body) {
+  console.error(e);
+  box.prepend(el('p', { class: 'error-box' }, '畫面暫時無法載入。請重新整理。'));
+}
+
+const param = k => new URLSearchParams(location.search).get(k);
+const hash = () => decodeURIComponent(location.hash.slice(1));
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+/* 右上「清除紀錄」：問過再清掉全部紀錄（收服、銅錢、圖卡、日記、這一趟），回到開場 */
+async function clearRecord() {
+  const ok = await ask(el('div', {}, el('h2', {}, '要清除紀錄嗎？'),
+    el('p', {}, '所有紀錄都會清除，清除後救不回來。')), { yes: '清除紀錄', no: '取消' });
+  if (ok) { resetAll(); location.href = 'index.html'; }
+}
+
+/* Shared game controls. Levels provide a separate return button. */
+function topBar({ inLevel = false, onLeave = null } = {}) {
+  const p = getProgress();
+  let shared = null;
+  const need = async () => shared || (shared = await loadShared());
+  document.body.prepend(el('header', { class: 'topbar' },
+    el('a', { class: 'logo', href: inLevel ? null : 'index.html' }, '尋妖'),
+    el('div', { class: 'tools', role: 'group', 'aria-label': '遊戲工具' },
+      el('button', { class: 'tool', onclick: async () => openDiary(await need()) }, '日記'),
+      el('button', { class: 'tool', onclick: async () => openCards(await need()) }, '卡冊'),
+      el('span', { class: 'tool coins', title: '收回的銅錢' }, el('span', { class: 'coin', 'aria-hidden': 'true' }), el('span', { id: 'coin-count' }, `${p.captured.length}/14`)),
+      soundButton(),
+      el('button', { class: 'tool', onclick: clearRecord }, '清除紀錄'))));
+  if (inLevel) document.body.append(el('button', { class: 'btn small return-map', onclick: onLeave },
+    el('span', { 'aria-hidden': 'true' }, '‹'), '回地圖'));
+}
+
+/* Sound files live in share-sound/. Any file that isn't there is simply skipped.
+   bgm.mp3 = background music (loops), click.mp3 = buttons, jiaobei.mp3 = 擲筊, wrong.mp3 = broke a rule, capture.mp3 = captured.
+   The ♪ button turns all of them on/off and is remembered. */
+const SOUND_DIR = 'share-sound/';
+const soundOn = () => localStorage.getItem('iaukuai-sound') === '1';
+function sfx(name) {
+  if (!soundOn()) return;
+  const a = new Audio(`${SOUND_DIR}${name}.mp3`); a.volume = .7;
+  a.addEventListener('error', () => {}); a.play().catch(() => {});
+}
+document.addEventListener('click', e => { if (e.target.closest('button, .btn')) sfx('click'); });
+function soundButton() {
+  const KEY = 'iaukuai-sound';
+  const audio = new Audio(); audio.preload = 'none'; audio.src = `${SOUND_DIR}bgm.mp3`; audio.loop = true; audio.volume = .5;
+  const b = el('button', { class: 'tool sound', role: 'switch', 'aria-label': '音效' },
+    '音效',
+    el('span', { class: 'sound-switch', 'aria-hidden': 'true' }));
+  function updateSoundLabel(on) {
+    b.setAttribute('aria-checked', String(on));
+  }
+  const set = on => { localStorage.setItem(KEY, on ? '1' : '0'); updateSoundLabel(on); if (on) audio.play().catch(() => {}); else audio.pause(); };
+  b.addEventListener('click', () => set(localStorage.getItem(KEY) !== '1'));
+  updateSoundLabel(soundOn());
+  if (localStorage.getItem(KEY) === '1') document.addEventListener('pointerdown', () => audio.play().catch(() => {}), { once: true });
+  return b;
+}
+
+/* Card collection popup: 14 slots; captured ones open the full card */
+async function openCards(shared) {
+  const p = getProgress();
+  const grid = el('div', { class: 'card-grid' });
+  for (const y of shared.list) {
+    const got = p.captured.includes(y.id);
+    grid.append(got
+      ? el('button', { class: 'card-slot', onclick: async () => {
+          try { const d = await loadPlayableYokai(y.id); popup(el('div', { class: 'card-pop' }, drawCard(d, y.id, shared.settings)), { button: '收起來' }); } catch (e) { popup(el('p', {}, e.message)); }
+        } }, img(`${yokaiDir(y.id)}img/q.webp`, { cls: 'slot-q', placeholder: '圖卡' }), el('b', {}, y.name))
+      : el('div', { class: 'card-slot locked', 'aria-hidden': 'true' }));
+  }
+  return popup(el('div', { class: 'cards-pop' }, el('h2', {}, '妖怪卡冊'),
+    grid), { button: '關閉' });
+}
+
+/* Yokai card (capture screen + card page). Click to flip. */
+function drawCard(d, id, settings) {
+  const c = d.card || {};
+  const q = v => (v === undefined || v === null || v === '' || isTodo(v)) ? el('span', { class: 'unknown' }, '？') : text(v);
+  const front = el('div', { class: 'face front' },
+    el('div', { class: 'card-head' }, el('span', { class: 'rarity' }, q(c.rarity)), el('span', { class: 'mbti' }, q(c.mbti))),
+    img(`${yokaiDir(id)}img/q.webp`, { cls: 'card-pic', alt: d.name, placeholder: '圖卡插圖' }),
+    el('h3', { class: 'card-name' }, d.name),
+    el('p', { class: 'card-place' }, d.place), // 圖卡不寫好妖／中立／壞妖
+    radar(Object.entries(settings.stats).map(([k, label]) => [label, (c.stats || {})[k]])),
+    el('p', { class: 'flip-hint' }, '點一下翻到背面'));
+  const back = el('div', { class: 'face back' },
+    el('h3', {}, d.name),
+    el('h4', {}, '傳說'), el('p', {}, q(d.legend)),
+    ...(isTodo(c.knowledge) || !c.knowledge ? [] : [el('h4', {}, '文化脈絡'), el('p', {}, text(c.knowledge))]), // 可空：沒寫就不顯示
+    el('h4', {}, '出處'), el('p', {}, q(c.source)));
+  const card = el('div', { class: 'card', tabindex: 0 }, el('div', { class: 'card-body' }, front, back));
+  card.addEventListener('click', () => card.classList.toggle('flipped'));
+  return card;
+}
+
+function radar(pairs) {
+  const NS = 'http://www.w3.org/2000/svg', n = pairs.length, R = 38, cx = 60, cy = 52;
+  const s = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+  const svg = s('svg', { viewBox: '0 0 120 108', class: 'radar' });
+  [1, .66, .33].forEach(f => svg.append(s('polygon', { points: pairs.map((_, i) => pt(i, R * f).join(',')).join(' '), class: 'grid' })));
+  let todo = 0;
+  const vals = pairs.map(([, v]) => typeof v === 'number' ? Math.max(0, Math.min(100, v)) : (todo++, 0));
+  if (todo < n) svg.append(s('polygon', { points: vals.map((v, i) => pt(i, R * v / 100).join(',')).join(' '), class: 'value' }));
+  pairs.forEach(([label, v], i) => {
+    const [x, y] = pt(i, R + 9);
+    const t = s('text', { x, y: y + 2, 'text-anchor': 'middle', class: typeof v === 'number' ? '' : 'q' });
+    t.textContent = label.replace('值', '') + (typeof v === 'number' ? ` ${v}` : ' ？');
+    svg.append(t);
+  });
+  return el('div', { class: 'radar-box' }, svg);
+}
+
+/* Diary popup: show only stories and pages the player can read. */
+async function openDiary(shared) {
+  const { grandma, list } = shared;
+  const p = getProgress(), coins = p.captured.length;
+  const stories = grandma.stories.filter(s => coins >= s.coins);
+  const pages = (await Promise.all(list.filter(y => p.captured.includes(y.id)).map(async y => {
+    try { return await loadPlayableYokai(y.id); } catch { return null; }
+  }))).filter(Boolean);
+  const body = el('div', { class: 'diary-pop' }, el('h2', {}, '阿嬤的日記'));
+  stories.forEach(s => body.append(diaryPage(el('h4', {}, s.title), el('p', {}, text(s.text)))));
+  pages.forEach(d => body.append(diaryPage(el('h4', {}, d.name), el('p', {}, text(d.grandmaStory, 'grandmaStory')))));
+  if (!stories.length && !pages.length) body.append(el('p', { class: 'empty-note' }, '日記裡還沒有找回的內容。'));
+  return popup(body, { button: '闔上日記' });
+}

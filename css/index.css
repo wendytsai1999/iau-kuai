@@ -1,0 +1,108 @@
+/* Full-screen room and story controls */
+body:has(#opening:not(.hidden)) .topbar {
+  position: fixed;
+  inset: 0 0 auto;
+  background: linear-gradient(#080808e8, #08080835);
+  border-bottom: 0;
+  backdrop-filter: none;
+}
+body:has(#opening:not(.hidden)) .topbar .logo { visibility: hidden; }
+
+#opening {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-content: end;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 5rem clamp(1rem, 7vw, 8rem) clamp(1.2rem, 5vh, 3.5rem);
+  overflow: hidden;
+}
+.room-scene {
+  position: absolute;
+  inset: -5px;
+  z-index: -2;
+  background: radial-gradient(ellipse at 58% 44%, #04030612 12%, #0504088a 100%),
+    linear-gradient(0deg, #030304ef, #05040812 62%),
+    url("../share-img/grandma-room.webp") center / cover no-repeat, #100e0c;
+  filter: blur(1.5px);
+  transition: filter .75s;
+}
+.reading .room-scene { filter: blur(4px) brightness(.48); }
+.story-panel {
+  position: relative;
+  margin: 0 auto;
+  width: min(100%, 57rem);
+  background: linear-gradient(110deg, #0b090ef5, #100c14f2);
+  border: 1px solid var(--edge);
+  border-left: 3px solid var(--ruby-edge);
+  box-shadow: inset 0 0 0 4px #0a080c, 0 1.25rem 4rem #000b;
+  padding: clamp(1rem, 2.4vw, 2rem);
+}
+.story-panel:has(.narration.hidden) { background: none; border: 0; box-shadow: none; padding-block: 0; }
+.narration { margin: 0; min-height: 3.8em; font-size: clamp(1rem, 1.5vw, 1.3rem); text-wrap: pretty; }
+.reading .story-panel { padding-block: 1rem; }
+.reading .narration { min-height: 2.8em; }
+.narration-announcement {
+  position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.story-actions { display: flex; gap: .6rem; justify-content: flex-end; flex-wrap: wrap; }
+.story-actions .primary { min-width: 7rem; text-align: center; }
+.diary-stage {
+  position: relative;
+  justify-self: center;
+  width: min(74vw, max(20rem, calc((100dvh - 17rem) * 1.5)), 65rem);
+  margin-bottom: clamp(.7rem, 3vh, 2rem);
+  aspect-ratio: 3 / 2;
+  container-type: inline-size;
+}
+/* 日記本：平常顯示日記插圖，翻動時由 share.css 顯示翻頁 GIF。 */
+.diary-sheet {
+  position: absolute; inset: 0;
+  background: var(--diary-img, none) center / contain no-repeat, #e6d8bb;
+  border: 1px solid #8a7454; box-shadow: 0 1rem 2rem #000c;
+}
+.has-diary-img .diary-sheet { background-color: transparent; border: 0; box-shadow: none; }
+/* 舞台跟插圖同比例，字放在左右兩頁上。 */
+.has-diary-img .diary-stage { aspect-ratio: var(--diary-ratio, 1.5); }
+.has-diary-img .diary-note {
+  inset: 13% 12% 28%; gap: 20%; padding: 2cqw;
+  align-content: start; background: none; border: 0; box-shadow: none; backdrop-filter: none;
+  text-shadow: 0 0 .25rem #fff2d0a8;
+}
+/* 日記上的字：放在比日記小一點的半透明白色遮罩裡 */
+.diary-note {
+  position: absolute; inset: 12% 10%;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12%; align-content: center;
+  margin: 0; padding: 4cqw 5cqw;
+  /* 顏色、白色半透明底：share.css .diary-mask */
+  font: 700 3.2cqw / 1.5 var(--serif); letter-spacing: 0; line-break: strict;
+}
+.diary-note > span { white-space: nowrap; }
+.diary-coins { display: none; position: absolute; inset: 0; pointer-events: none; }
+.opening-diary .diary-coins { display: block; }
+/* 日記裡掉出來的兩枚銅錢：一正（coin-front）一反（coin-back） */
+.diary-coins i {
+  position: absolute; top: 71%; left: 100%; width: 13cqw; aspect-ratio: 1;
+  background: url("../share-img/coin-front.webp") center / contain no-repeat; filter: drop-shadow(0 .5rem .35rem #000a);
+  animation: drop-coin .9s .3s both;
+}
+.diary-coins i:nth-child(2) {
+  top: 84%; left: 104%; width: 12cqw; animation-delay: .5s; background-image: url("../share-img/coin-back.webp");
+}
+@keyframes drop-coin {
+  0% { opacity: 0; transform: translate(-16cqw, -20cqw) rotate(-65deg) rotateY(-.35turn); }
+  20% { opacity: 1; }
+  70% { transform: translate(0, 1cqw) rotate(70deg); }
+  83% { transform: translate(.4cqw, -.8cqw) rotate(86deg); }
+  100% { transform: translate(.65cqw, 0) rotate(94deg); }
+}
+.cover-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 2.5rem; }
+.narrow { max-width: 34em; margin-left: auto; margin-right: auto; }
+#ending { min-height: 80vh; }
+.ending-last { color: var(--gold); margin-top: 2rem; }
+@media (prefers-reduced-motion: reduce) {
+  .diary-coins i { animation: none; }
+  .room-scene { transition: none; }
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>尋妖｜妖怪地圖</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/share.css">
+  <link rel="stylesheet" href="css/map.css">
+</head>
+<body>
+  <main>
+    <!-- step 1: pick a yokai -->
+    <section class="step" id="step-pick">
+      <div class="map-layout">
+        <div class="map-intro">
+          <h1>妖怪地圖</h1>
+          <p>點一枚銅錢，出發尋妖。</p>
+          <div class="legend">
+            <span><i class="dot ready"></i>待尋找</span>
+            <span><i class="dot caught"></i>已收服</span>
+          </div>
+          <div class="map-btns">
+            <a class="btn small hidden" id="end-btn" href="index.html#ending">回阿嬤房間</a>
+          </div>
+        </div>
+        <div class="map-box" id="map-box"></div>
+      </div>
+    </section>
+
+
+    <!-- step 2: relic -->
+    <section class="step hidden" id="step-relic">
+      <div class="inner center">
+        <h2>阿嬤的遺物</h2>
+        <p>挑一件帶上。</p>
+        <div class="relics" id="relics"></div>
+        <button class="btn primary" id="relic-next" disabled>帶上遺物</button>
+      </div>
+    </section>
+
+    <!-- step 3: jiaobei -->
+    <section class="step hidden" id="step-jiaobei">
+      <div class="inner center">
+        <h2>擲筊</h2>
+        <p>遺物裡還有阿嬤最後的兩枚銅錢。出發前，用它們問問阿嬤。</p>
+        <div class="coins-throw" id="coins-throw" aria-hidden="true"><div class="jiao"></div><div class="jiao"></div></div>
+        <button class="btn primary" id="throw">擲出銅錢</button>
+        <div class="throw-result" id="throw-result" aria-live="polite"></div>
+        <button class="btn primary hidden" id="jiaobei-next">翻開日記</button>
+      </div>
+    </section>
+
+    <!-- step 4: diary rules -->
+    <section class="step hidden" id="step-rules">
+      <div class="inner center">
+        <div id="rules-page"></div>
+        <button class="btn primary" id="go">出發</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/rules.js"></script>
+  <script src="js/share.js"></script>
+  <script src="js/map.js"></script>
+</body>
+</html>

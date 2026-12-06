@@ -1,0 +1,118 @@
+/* map.css — yokai map, relics, jiaobei, rules */
+.step {
+  min-height: calc(100vh - 52px); padding: 6vh 0 10vh;
+  background: radial-gradient(ellipse at 50% 30%, #1c1420, var(--ink) 70%);
+}
+.map-layout { width: var(--w); margin: 0 auto; display: grid; grid-template-columns: 1fr 1.25fr; gap: 4vw; align-items: center; }
+.map-intro { position: relative; padding: clamp(1.3rem, 3vw, 2.8rem); border-left: 1px solid var(--ruby-edge); background: linear-gradient(90deg, #0a080ddb, #08070b10); }
+.map-intro h1 { color: var(--gold); font-size: clamp(2.3rem, 5vw, 3.6rem); }
+.map-intro > p { font-size: 1.1rem; }
+.legend { display: flex; flex-direction: column; gap: .3rem; font-size: 1.05rem; color: var(--paper2); margin: 1.4rem 0; }
+.legend .dot { display: inline-block; width: 1.1em; height: 1.1em; margin-right: .6em; vertical-align: middle; background: url("../share-img/coin-front.webp") center / contain no-repeat; }
+/* 已收服：銅錢偏紅（地圖上的點一樣） */
+.dot.caught, .marker.caught .coin-c { filter: sepia(1) saturate(3.5) hue-rotate(-35deg) brightness(.85); }
+.map-btns { display: flex; gap: .6rem; flex-wrap: wrap; }
+
+.map-box { position: relative; isolation: isolate; }
+.map-box::before {
+  content: ''; position: absolute; inset: 8% -5%; z-index: -1;
+  background: radial-gradient(ellipse, #5c35434d, transparent 68%);
+}
+.map-box svg { width: 100%; height: auto; max-height: 79vh; overflow: visible; filter: drop-shadow(0 1rem 1.8rem #000b); }
+.map-box svg > path { fill: #1d1821; stroke: #9f856b; stroke-width: .4; }
+.marker.ready { cursor: pointer; }
+.marker .glow { fill: rgba(195,171,132,.18); transition: r .2s; pointer-events: none; }
+.marker text { fill: var(--paper); font-size: 7.5px; font-family: var(--serif); font-weight: 700; letter-spacing: .04em; paint-order: stroke; stroke: var(--ink); stroke-width: 2.2px; pointer-events: none; }
+.marker.ready:hover .glow, .marker.ready:focus .glow { r: 11; fill: rgba(195,171,132,.35); }
+.marker.ready .glow { animation: breathe 3s infinite ease-in-out; }
+@keyframes breathe { 50% { opacity: .4; } }
+
+.relics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin: 2.5rem 0 1.5rem; }
+.relic {
+  font: inherit; color: var(--paper); background: radial-gradient(ellipse at 50% 35%, #30202a, var(--ink2) 76%); border: 1px solid var(--edge); padding: 1.2rem 1rem;
+  cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: .4rem; transition: border-color .2s, transform .2s;
+}
+.relic { transition: transform .25s, box-shadow .3s, border-color .3s; }
+.relic:hover { transform: translateY(-3px); border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 0 1.4rem .2rem #e3c98f80; } /* hover：邊緣發亮 */
+.relic.chosen { border-color: var(--gold); box-shadow: inset 0 0 0 3px var(--ruby), 0 0 1.6rem #46283260; }
+.relic.chosen:hover { box-shadow: inset 0 0 0 3px var(--ruby), 0 0 0 1px var(--gold), 0 0 1.4rem .2rem #e3c98f80; } /* 選了之後 hover 一樣發亮 */
+.relic .relic-pic { width: 120px; height: 120px; }
+.relic b { font-family: var(--serif); font-size: 1.2rem; letter-spacing: .2em; }
+.relic small { color: var(--paper2); font-size: .8rem; line-height: 1.7; }
+
+.coins-throw { display: flex; justify-content: center; gap: 2rem; margin: 3rem 0 2rem; perspective: 600px; }
+/* 擲筊的銅錢：正面 coin-front、反面 coin-back */
+.jiao {
+  width: 92px; height: 92px; position: relative;
+  background: url("../share-img/coin-front.webp") center / contain no-repeat; filter: drop-shadow(0 8px 10px #0008);
+}
+.jiao.down { background-image: url("../share-img/coin-back.webp"); }
+.jiao.spin { animation: toss 1s cubic-bezier(.3,.6,.4,1); }
+@keyframes toss { 0% { transform: translateY(0) rotateX(0); } 45% { transform: translateY(-140px) rotateX(900deg); } 100% { transform: translateY(0) rotateX(1800deg); } }
+.throw-result { min-height: 6rem; margin-top: 2.5rem; }
+.throw-result h3 { color: var(--gold); font-size: 1.6rem; letter-spacing: .5em; }
+.throw-result p { max-width: 28em; margin: .8rem auto 0; color: var(--paper2); line-height: 1.9; }
+
+/* 地圖的規則日記：外框與遮罩樣式在 share.css .rules-book；這裡只調大小 */
+#rules-page .rules-book {
+  width: min(100%, 47rem);
+  aspect-ratio: 3 / 2;
+  container-type: inline-size;
+  padding: 7cqw 7cqw;
+}
+/* 規則日記跟插圖同比例，文字留出書脊和紙邊。 */
+#rules-page { container-type: inline-size; }
+.has-diary-img #rules-page .rules-book {
+  --bw: min(100cqw, 47rem);
+  aspect-ratio: var(--diary-ratio, 1.5);
+  padding: calc(var(--bw) * .085) calc(var(--bw) * .075) calc(var(--bw) * .13);
+}
+#rules-page .rules-waiting > .rules-page { visibility: hidden; }
+#rules-page .rules-page {
+  min-height: 0;
+  overflow: auto;
+  color: #191008;
+  font-size: clamp(.85rem, 2.6cqw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.65;
+}
+#rules-page .rules-page h3 { font-size: 1.15em; letter-spacing: .1em; text-wrap: balance; }
+#rules-page .rules-page ol { margin: .3em 0 0; padding-left: 1.3em; }
+#rules-page .rules-page li { text-wrap: pretty; }
+
+
+@media (max-width: 760px) {
+  .map-layout { grid-template-columns: 1fr; }
+  .map-box svg { max-height: none; }
+  .relics { grid-template-columns: 1fr; }
+  .relic { flex-direction: row; text-align: left; }
+  .relic .relic-pic { width: 72px; height: 72px; flex: none; }
+}
+
+/* names only on hover */
+.marker text.name { opacity: 0; transition: opacity .2s; }
+.marker:hover text.name, .marker:focus text.name { opacity: 1; }
+
+/* 打開地圖：像卷軸一樣，兩根軸從中間往左右攤開，攤開後軸淡出（map.js unrollMap，只在進地圖頁時播一次） */
+#step-pick.unroll-wait { visibility: hidden; }
+#step-pick.unroll { animation: unroll-clip 2.2s cubic-bezier(.55, .05, .3, 1) .4s both; }
+@keyframes unroll-clip { from { clip-path: inset(0 calc(50% - 26px)); } to { clip-path: inset(0 0); } }
+.scroll-roller {
+  position: absolute; top: 0; bottom: 0; width: 26px; z-index: 5; pointer-events: none;
+  background: linear-gradient(90deg, #2a1a10, #6e4a2a 30%, #c79a5e 50%, #6e4a2a 70%, #2a1a10);
+  box-shadow: 0 0 1.4rem #000d; border-radius: 8px;
+  animation: var(--roll) 2.2s cubic-bezier(.55, .05, .3, 1) .4s both, roller-fade .6s ease 2.8s both;
+}
+.scroll-roller.left { --roll: roll-left; }
+.scroll-roller.right { --roll: roll-right; }
+@keyframes roll-left { from { left: calc(50% - 26px); } to { left: 0; } }
+@keyframes roll-right { from { right: calc(50% - 26px); } to { right: 0; } }
+@keyframes roller-fade { to { opacity: 0; } }
+
+/* shared pictures */
+#step-pick { position: relative; background-size: cover; background-position: center; }
+#step-pick.has-bg::before {
+  content: ''; position: absolute; inset: 0;
+  backdrop-filter: blur(2px);
+  background: linear-gradient(110deg, #07060aeb, #07060aa1 62%, #07060adb);
+}
