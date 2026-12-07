@@ -122,16 +122,6 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
   background: url("../share-img/coin-front.webp") center / contain no-repeat; /* 擲筊結果：正面 */
 }
 .roll-faces i.reverse { background-image: url("../share-img/coin-back.webp"); } /* 反面 */
-.roll-status.casting .roll-faces i { animation: coin-cast .26s linear infinite; } /* 擲筊銅錢彈出來翻轉（JS 換正反面，最後落定） */
-.roll-status.casting .roll-faces i + i { animation-delay: .08s; }
-.roll-status.casting { animation: coin-pop .5s ease-out; }
-@keyframes coin-cast {
-  0% { transform: translateY(0) scaleX(1); }
-  50% { transform: translateY(-.7rem) scaleX(.15); filter: drop-shadow(0 0 .4rem var(--gold)); }
-  100% { transform: translateY(0) scaleX(1); }
-}
-@keyframes coin-pop { from { opacity: 0; transform: scale(.6); } }
-@media (prefers-reduced-motion: reduce) { .roll-status.casting, .roll-status.casting .roll-faces i { animation: none; } }
 .return-map {
   position: fixed; right: var(--hud-inset); bottom: 1.15rem; z-index: 31;
   display: inline-flex; align-items: center; gap: .6rem; padding: .6rem .9rem;
