@@ -96,6 +96,7 @@
     if (want === 'talk' && S.q < (Y.dialogue || []).length) setTalkBg();
     else setBg(settings.backgrounds[want] || 'bg-battle.webp', want === 'arrive' ? '抵達場景背景' : '執念力場背景');
     if (want !== 'arrive' && angerShown < 0) { angerShown = 0; S.startShown = true; save(); } // 沒經過抵達畫面就不播
+    if (want !== 'arrive' && roll.classList.contains('pending')) { roll.classList.remove('pending'); S.rollShown = true; save(); }
     ({ arrive: drawArrive, talk: drawTalk, review: drawReview, shop: drawShop, battle: drawBattle, capture: drawCapture })[want]();
     $('bottombar').classList.toggle('hidden', !['arrive', 'talk'].includes(want));
     updateBar();
@@ -134,15 +135,38 @@
     angerShown = 0; S.startShown = true; save();
     await updateBar(rollNote);
   }
-  const roll = $('roll-status');
+  /* 左下的擲筊銅錢：每趟第一次抵達時彈出來翻幾圈，落定成這趟的結果（正正／反反／正反） */
+  const roll = $('roll-status'), coinFaces = [...roll.querySelectorAll('i')];
+  const setFaces = () => coinFaces.forEach((coin, i) => coin.classList.toggle('reverse', trip.jiaobei[i] === '反'));
   if (/^[正反]{2}$/.test(trip.jiaobei)) {
     roll.setAttribute('aria-label', `擲筊結果：${trip.jiaobei}`);
     roll.title = `擲筊：${trip.jiaobei}`;
-    [...roll.querySelectorAll('i')].forEach((coin, i) => coin.classList.toggle('reverse', trip.jiaobei[i] === '反'));
+    setFaces();
     roll.classList.remove('hidden');
+    if (!S.rollShown && !S.startShown) roll.classList.add('pending');
+  }
+  async function castCoins() {
+    roll.classList.remove('pending');
+    if (reducedMotion() || roll.classList.contains('hidden')) return setFaces();
+    roll.classList.remove('casting'); void roll.offsetWidth; roll.classList.add('casting');
+    for (let k = 0; k < 8; k++) { coinFaces.forEach((coin, i) => coin.classList.toggle('reverse', (k + i) % 2 === 1)); await sleep(130); }
+    setFaces();
+    await sleep(500);
+    roll.classList.remove('casting');
+  }
+  async function showRoll() {
+    if (!roll.classList.contains('pending')) return;
+    S.rollShown = true; save();
+    await castCoins();
   }
 
   /* 一句一句出現：先把要出現的東西藏起來，再照順序一個一個淡入 */
+  /* 妖怪開口：立繪抖一下 */
+  function speak() {
+    const s = document.querySelector('.screen.on .stand .full');
+    if (!s || reducedMotion()) return;
+    s.classList.remove('speaking'); void s.offsetWidth; s.classList.add('speaking');
+  }
   const hideAll = nodes => nodes.forEach(n => n && n.classList.add('pending'));
   async function reveal(nodes, gap = 1000) {
     for (const n of nodes) {
@@ -155,7 +179,7 @@
      回傳的 Promise 在動畫跑完才結束，呼叫的地方 await 它，再進入下一步。
      holdMeters = true 時先不動（等妖怪的反應出現完再動）。 */
   let holdMeters = false;
-  function updateBar(note = '') {
+  function updateBar(note = '', cast = false) { // note：擲筊說明小字；cast：小字前先讓左下的銅錢翻一次
     const changed = [];
     if (!holdMeters) for (const m of meters) {
       const value = m.read();
@@ -174,7 +198,11 @@
       document.body.classList.add('dimmed-talk');
       await sleep(1000);
       const noteP = $('bar-note');
-      if (note) { noteP.textContent = note; noteP.classList.remove('hidden'); await sleep(1400); } // 先出現說明小字
+      if (note) {                            // （銅錢翻完落定）→ 說明小字 → 條才動
+        if (cast) await castCoins();
+        noteP.textContent = note; noteP.classList.remove('hidden');
+        await sleep(1500);
+      }
       for (const { m, set } of changed) {    // 一格接一格
         m.gauge.classList.add('hit');
         await sleep(700);
@@ -183,6 +211,7 @@
         m.gauge.classList.remove('hit');
         await sleep(700);
       }
+      if (note) await sleep(3000);           // 小字和條一起多留一下
       bar.classList.remove('spotlight');     // 縮回去
       noteP.classList.add('hidden');
       document.body.classList.remove('dimmed-talk');
@@ -225,6 +254,7 @@
     await sleep(600);
     await reveal([box], 1600);
     await reveal([panel], 1600);
+    if (screen.isConnected) await showRoll();       // 左下的銅錢彈出來，落定成這趟的擲筊結果
     if (screen.isConnected) await showStartAnger(); // 反反：抵達時怒氣條才漲到起始怒氣
     if (screen.isConnected) await reveal([btn], 0);
   }
@@ -261,7 +291,7 @@
       await reveal([sceneP, stand], 0);                                 // 場景字和立繪同時出現
       await sleep(1800);
       await reveal([line], 900);                                        // 妖怪的對話框 → 打字機
-      await typeText(saysP, q.says, 'says');
+      speak(); await typeText(saysP, q.says, 'says');
       await sleep(1200);
       label.classList.remove('pending'); label.classList.add('appear'); // 「你的回應」和第一個選項一起出現
       await reveal(buttons, 900);
@@ -294,7 +324,7 @@
     hideAll([replyP, btn]);
     focusGameContent(reply);
     await sleep(800);
-    if (replyP) { await reveal([replyP], 0); await typeText(replyP, o.reply); await sleep(1300); }
+    if (replyP) { await reveal([replyP], 0); speak(); await typeText(replyP, o.reply); await sleep(1300); }
     if (o.type === 'break-general' || o.type === 'break-special') {
       sfx('wrong');
       await popup(rulesDiary({ side: o.type === 'break-general' ? 'general' : 'special', no: Number(o.ruleNo) || null }), { button: '我記住了' });
@@ -302,7 +332,7 @@
     holdMeters = false;
     if (cancelled) {            // 正反：怒氣條先漲上去，再出現說明小字、退回來
       angerShown = cancelled; await updateBar();
-      angerShown = 0; await updateBar(rollNote);
+      angerShown = 0; await updateBar(rollNote, true);
     } else await updateBar();
     await reveal([btn], 0);
     focusGameContent(btn);
@@ -359,7 +389,9 @@
           S.cart = on ? S.cart.filter(x => x !== k) : S.cart.concat(k);
           save();
           await drawShop();
-          if (!on && (S.cart.length >= max || money - S.cart.length * price < price)) {
+          const broke = money - S.cart.length * price < price;
+          if (!on && broke && S.cart.length < max) await popup(el('p', {}, '剩餘點數不夠買裝備了，請直接進入執念力場。'));
+          if (!on && (S.cart.length >= max || broke)) {
             focusGameContent(document.querySelector('#screen-shop.on #enter-battle'));
           }
         } },
@@ -481,7 +513,7 @@
       if (intro === 'full') await reveal([meters], 1500);               // 先血量條
       await reveal([roundP, rageLine, ...(intro === 'full' ? [stand] : [])], 0); // 第幾回合、妖怪名字、立繪一起出現
       await sleep(1200);
-      await typeText(ragePs, lineText, 'battle.lines');                 // 然後才打字
+      speak(); await typeText(ragePs, lineText, 'battle.lines');                 // 然後才打字
       await sleep(1300);
       await reveal([hint], 1000);
       await reveal([bagBox], 0);
@@ -499,7 +531,7 @@
     focusGameContent(reply);
     await sleep(800);
     await reveal([usedP], 1500);                                         // 你拿出了……（敘述，直接出現）
-    await reveal([line], 600); await typeText(lineP, log.reply, log.field); // 妖怪的反應（打字機）
+    await reveal([line], 600); speak(); await typeText(lineP, log.reply, log.field); // 妖怪的反應（打字機）
     await sleep(1600);
     const smooth = reducedMotion() ? 'auto' : 'smooth';
     layout.querySelector('.battle-meters').scrollIntoView({ block: 'center', behavior: smooth });
