@@ -68,18 +68,62 @@
   advance.addEventListener('click', () => { beat += 1; playBeat(); });
   playBeat();
 
-  function showEnding() {
+  async function showEnding() {
     const on = hash() === 'ending';
     $('opening').classList.toggle('hidden', on);
     $('ending').classList.toggle('hidden', !on);
     if (!on) return;
     const coins = getProgress().captured.length;
     const box = $('ending-body'); box.replaceChildren(el('p', {}, `你收回了 ${coins} 枚銅錢。`));
+    /* 左右對開：左邊阿嬤自己的故事，右邊收服的妖怪們 */
+    const left = el('div', {}, el('h3', {}, '阿嬤'));
+    const right = el('div', {}, el('h3', {}, '妖怪們'));
+    box.append(el('div', { class: 'diary-spread' }, left, right));
     const open = grandma.stories.filter(s => coins >= s.coins);
-    if (!open.length) box.append(el('p', {}, text(grandma.ending.notEnough)));
-    open.forEach(s => box.append(diaryPage(el('h3', {}, s.title), el('p', {}, text(s.text)))));
+    if (!open.length) left.append(el('p', {}, text(grandma.ending.notEnough)));
+    open.forEach(s => left.append(grandmaPage(grandma, s)));
+    const hint = open.at(-1)?.hint; // 還有沒開放的阿嬤故事：最後一張的下面放一行小字，告訴玩家還沒看完
+    if (hint && open.length < grandma.stories.length) left.append(el('p', { class: 'diary-hint' }, text(hint)));
+    const pages = (await Promise.all(shared.list.filter(y => getProgress().captured.includes(y.id))
+      .map(y => loadPlayableYokai(y.id).catch(() => null)))).filter(Boolean);
+    if (hash() !== 'ending') return;
+    if (!pages.length) right.append(el('p', { class: 'empty-note' }, '還沒有收服任何妖怪。'));
+    pages.forEach(d => right.append(diaryPage(el('h4', {}, d.name), el('p', {}, text(d.grandmaStory, 'grandmaStory')))));
     $('ending-last').replaceChildren(text(grandma.ending.last));
     window.scrollTo(0, 0);
+    watchPhoto(left.querySelector('.grandma-photo'));
+  }
+
+  /* 阿嬤的照片：讀到最後那封信時，照片先從信裡滑出來、放大停在畫面中間，再夾回信上（每次進結局一次） */
+  function watchPhoto(photo) {
+    if (!photo || reducedMotion()) return;
+    photo.classList.add('waiting');
+    new IntersectionObserver((entries, io) => {
+      if (!entries[0].isIntersecting) return;
+      io.disconnect(); slidePhoto(photo);
+    }, { threshold: .9 }).observe(photo);          // 照片差不多整張進到畫面才開始
+  }
+  async function slidePhoto(photo) {
+    const r = photo.getBoundingClientRect();
+    const fly = photo.cloneNode(true);
+    fly.classList.remove('waiting'); fly.classList.add('photo-fly'); fly.setAttribute('aria-hidden', 'true');
+    const w = photo.offsetWidth, h = photo.offsetHeight; // 不含歪斜的原本大小；r 是歪斜後的外框，只拿它的中心
+    Object.assign(fly.style, { left: r.left + r.width / 2 - w / 2 + 'px', top: r.top + r.height / 2 - h / 2 + 'px', width: w + 'px', height: h + 'px' });
+    document.body.append(fly); document.body.classList.add('photo-dim');
+    const k = Math.min(3, innerHeight * .62 / h, innerWidth * .8 / w);
+    const center = `translate(${innerWidth / 2 - (r.left + r.width / 2)}px, ${innerHeight / 2 - (r.top + r.height / 2)}px) scale(${k}) rotate(0deg)`;
+    const home = 'translate(0, 0) scale(1) rotate(-3deg)';
+    await fly.animate([
+      { transform: 'translate(0, 2.5rem) scale(.92) rotate(-3deg)', opacity: 0 },
+      { transform: home, opacity: 1, offset: .3 },
+      { transform: center, opacity: 1 }
+    ], { duration: 1800, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    await sleep(2400);                                   // 停在中間讓玩家看清楚
+    document.body.classList.remove('photo-dim');
+    const r2 = photo.getBoundingClientRect();            // 這段時間可能捲動過，重新對準信上的位置
+    const back = `translate(${r2.left - r.left}px, ${r2.top - r.top}px) scale(1) rotate(-3deg)`;
+    await fly.animate([{ transform: center }, { transform: back }], { duration: 1100, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    photo.classList.remove('waiting'); fly.remove();
   }
   window.addEventListener('hashchange', showEnding);
   showEnding();

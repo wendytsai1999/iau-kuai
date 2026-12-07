@@ -232,7 +232,7 @@ html:not(.has-diary-flip-img) .flipping::after {
 .face .unknown { color: var(--grey); font-family: var(--serif); }
 
 /* diary popup */
-.popup:has(.diary-pop) { max-width: 680px; text-align: left; }
+.popup:has(.diary-pop) { max-width: min(1100px, 94vw); text-align: left; }
 .diary-pop h2 { text-align: center; color: var(--gold); }
 .diary-pop h3 { margin: 1.4rem 0 .4rem; font-size: 1rem; color: var(--gold2); letter-spacing: .3em; }
 .popup .todo, .diary-mask .todo { color: #7a5c00; background: #f6e7b3; border-color: #b08a10; }
@@ -283,3 +283,21 @@ button.tool:hover { background: #29212a; color: var(--paper); }
 
 /* friendly message when a popup has nothing unlocked yet */
 .empty-note { padding: .9em 1.1em; border: 1px dashed var(--gold2); color: var(--paper2); background: #c3ab8410; }
+/* 日記左右對開（結局和日記彈窗共用）：左邊阿嬤、右邊妖怪們；窄螢幕上下排 */
+.diary-spread { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; margin-top: 1.4rem; }
+.diary-spread > div > h3 { margin: 0 0 .6rem; text-align: center; color: var(--gold); font-family: var(--serif); letter-spacing: .3em; }
+.diary-spread .diary-page { margin-top: 0; }
+@media (max-width: 760px) { .diary-spread { grid-template-columns: 1fr; } }
+.diary-hint { margin: -.2rem .4rem 0; color: var(--gold); font-size: .9rem; line-height: 1.8; font-style: italic; opacity: .85; }
+/* 阿嬤的照片：泛黃舊照片＋白邊，微微歪著夾在信的最上面；還沒有圖時是空相框 */
+.grandma-photo {
+  display: block; width: min(9.5rem, 60%); aspect-ratio: 3 / 4; margin: .3rem auto 1.2rem;
+  background: #cdbb93 center / cover no-repeat; border: .45rem solid #f3ead8; border-bottom-width: 1.4rem;
+  box-shadow: 0 .5rem 1.1rem #0007; transform: rotate(-3deg);
+}
+.grandma-photo:not(.has-img) { background-image: repeating-linear-gradient(45deg, #0000 0 .6rem, #0000000d .6rem 1.2rem); outline: 1px dashed #7a6748; outline-offset: -.6rem; }
+.grandma-photo.has-img { filter: sepia(.35); }
+.grandma-photo.waiting { visibility: hidden; }
+.photo-fly { position: fixed; margin: 0; box-sizing: border-box; z-index: 61; transform: rotate(-3deg); transform-origin: center; pointer-events: none; }
+body::after { content: ""; position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity .8s; }
+body.photo-dim::after { opacity: .6; }

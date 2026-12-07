@@ -159,6 +159,23 @@ function text(v, field = '') {
 /* 日記的一頁 = 日記紙（diary-page.webp，沒放時是矩形）＋ 上面的半透明白色遮罩寫字 */
 const diaryPage = (...kids) => el('div', { class: 'diary-box diary-page' }, el('div', { class: 'diary-mask' }, ...kids));
 
+/* 阿嬤的照片：夾在最後那封信的最上面（收回全部銅錢才有）。
+   share-img/grandma-photo.webp 還沒畫好之前，先是一個空的相框。 */
+const GRANDMA_PHOTO = 'share-img/grandma-photo.webp';
+function grandmaPhoto() {
+  const f = el('figure', { class: 'grandma-photo', role: 'img', 'aria-label': '阿嬤的照片' });
+  const img = new Image();
+  img.onload = () => { f.style.backgroundImage = `url("${GRANDMA_PHOTO}")`; f.classList.add('has-img'); };
+  img.src = GRANDMA_PHOTO;
+  return f;
+}
+/* 阿嬤故事的一頁；最後一封信夾著照片 */
+function grandmaPage(grandma, s) {
+  const page = diaryPage(el('h4', {}, s.title), el('p', {}, text(s.text)));
+  if (s === grandma.stories.at(-1)) page.firstChild.prepend(grandmaPhoto());
+  return page;
+}
+
 /* mark = { side: 'general' | 'special', no: 違反第幾條 (1 起算，可省略) }：亮出違反的那一條；沒寫第幾條就亮整組 */
 function rulesSpread(general, title, specific, heading, mark) {
   const list = (side, rules, field) => el('ol', { class: mark && mark.side === side && !mark.no ? 'broken' : '' },
@@ -338,8 +355,15 @@ async function openDiary(shared) {
     try { return await loadPlayableYokai(y.id); } catch { return null; }
   }))).filter(Boolean);
   const body = el('div', { class: 'diary-pop' }, el('h2', {}, '阿嬤的日記'));
-  stories.forEach(s => body.append(diaryPage(el('h4', {}, s.title), el('p', {}, text(s.text)))));
-  pages.forEach(d => body.append(diaryPage(el('h4', {}, d.name), el('p', {}, text(d.grandmaStory, 'grandmaStory')))));
   if (!stories.length && !pages.length) body.append(el('p', { class: 'empty-note' }, '日記裡還沒有找回的內容。'));
+  else { // 左右對開：左邊阿嬤、右邊妖怪們
+    const left = el('div', {}, el('h3', {}, '阿嬤')), right = el('div', {}, el('h3', {}, '妖怪們'));
+    stories.forEach(s => left.append(grandmaPage(grandma, s)));
+    const hint = stories.at(-1)?.hint; // 還有沒開放的阿嬤故事：最後一張的下面放一行小字，告訴玩家還沒看完
+    if (hint && stories.length < grandma.stories.length) left.append(el('p', { class: 'diary-hint' }, text(hint)));
+    if (!stories.length) left.append(el('p', { class: 'empty-note' }, text(grandma.ending.notEnough)));
+    pages.forEach(d => right.append(diaryPage(el('h4', {}, d.name), el('p', {}, text(d.grandmaStory, 'grandmaStory')))));
+    body.append(el('div', { class: 'diary-spread' }, left, right));
+  }
   return popup(body, { button: '闔上日記' });
 }

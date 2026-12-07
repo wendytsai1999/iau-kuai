@@ -100,9 +100,27 @@ body:has(#opening:not(.hidden)) .topbar .logo { visibility: hidden; }
 }
 .cover-btns { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-top: 2.5rem; }
 .narrow { max-width: 34em; margin-left: auto; margin-right: auto; }
-#ending { min-height: 80vh; }
+#ending { min-height: 80vh; position: relative; isolation: isolate; }
+#ending::before { /* 結局也在阿嬤房間：同一張房間圖，壓暗、模糊，讓日記看得清楚 */
+  content: ""; position: fixed; inset: -5px; z-index: -1;
+  background: linear-gradient(0deg, #030304cc, #05040866),
+    url("../share-img/grandma-room.webp") center / cover no-repeat, #100e0c;
+  filter: blur(4px) brightness(.48);
+}
 .ending-last { color: var(--gold); margin-top: 2rem; }
 @media (prefers-reduced-motion: reduce) {
   .diary-coins i { animation: none; }
   .room-scene { transition: none; }
 }
+/* 結局：日記左右對開（.diary-spread 在 share.css） */
+.ending-inner { max-width: 72rem; margin-left: auto; margin-right: auto; }
+/* 結尾：兩枚銅錢慢慢靠近、輕輕碰一下、退開，不停重複 */
+.ending-coins { display: flex; justify-content: center; gap: .9rem; margin-top: 2.2rem; }
+.ending-coins i { width: 1.7rem; height: 1.7rem; background: url("../share-img/coin-front.webp") center / contain no-repeat; filter: drop-shadow(0 .2rem .3rem #000a); }
+.ending-coins i + i { background-image: url("../share-img/coin-back.webp"); }
+.ending-coins i { animation: clink-l 3.2s ease-in-out infinite; }
+.ending-coins i + i { animation-name: clink-r; }
+@keyframes clink-l { 0%, 15% { transform: translateX(0); } 45% { transform: translateX(.45rem); } 52% { transform: translateX(.2rem) rotate(-6deg); } 60% { transform: translateX(.25rem); } 100% { transform: translateX(0); } }
+@keyframes clink-r { 0%, 15% { transform: translateX(0); } 45% { transform: translateX(-.45rem); } 52% { transform: translateX(-.2rem) rotate(6deg); } 60% { transform: translateX(-.25rem); } 100% { transform: translateX(0); } }
+.ending-coins + .ending-last { margin-top: 1rem; }
+@media (prefers-reduced-motion: reduce) { .ending-coins i { animation: none; } }
