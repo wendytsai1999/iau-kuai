@@ -152,10 +152,22 @@
     s.classList.remove('speaking'); void s.offsetWidth; s.classList.add('speaking');
   }
   const hideAll = nodes => nodes.forEach(n => n && n.classList.add('pending'));
+  /* 剛出現的東西如果在畫面下面看不到（或被下方的好感／怒氣列擋住），就自動往下捲到它（手機尤其需要）。
+     只往下捲；東西比畫面還高時，捲到它的頂端剛好在上方工具列下面為止。 */
+  function keepInView(n) {
+    const r = n.getBoundingClientRect();
+    if (!r.height) return;
+    const bar = $('bottombar'), topbar = document.querySelector('.topbar');
+    const bottom = bar && !bar.classList.contains('hidden') ? bar.getBoundingClientRect().top : innerHeight;
+    const top = topbar ? topbar.getBoundingClientRect().bottom : 0;
+    const by = Math.min(r.bottom + 16 - bottom, r.top - top - 16);
+    if (by > 0) window.scrollBy({ top: by, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
   async function reveal(nodes, gap = 1000) {
     for (const n of nodes) {
       if (!n) continue;
       n.classList.remove('pending'); n.classList.add('appear');
+      keepInView(n);
       await sleep(reducedMotion() ? 0 : gap);
     }
   }
@@ -285,7 +297,7 @@
   function focusGameContent(target) {
     if (!target) return;
     target.focus({ preventScroll: true });
-    target.scrollIntoView({ block: 'end', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    keepInView(target);
   }
   /* 規則日記（違反規則、收音機）：標題（「日記上不是寫了嗎？」等）寫在日記本和遮罩外面、日記上方；
      日記、遮罩、規則一起出現 */

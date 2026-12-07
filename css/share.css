@@ -301,3 +301,17 @@ button.tool:hover { background: #29212a; color: var(--paper); }
 .photo-fly { position: fixed; margin: 0; box-sizing: border-box; z-index: 61; transform: rotate(-3deg); transform-origin: center; pointer-events: none; }
 body::after { content: ""; position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity .8s; }
 body.photo-dim::after { opacity: .6; }
+/* 手機：攤開的書太窄，兩頁的規則塞不下。翻頁動畫照舊播書；翻完後兩頁改成上下兩張紙條（跟日記彈窗同一種紙），字不會被切掉 */
+@media (max-width: 640px) {
+  .rules-book:not(.flipping), .has-diary-img .rules-book:not(.flipping), .has-diary-img #rules-page .rules-book:not(.flipping) {
+    grid-template-columns: 1fr; aspect-ratio: auto; gap: 1.2rem; padding: 0;
+    background: none; border: 0; box-shadow: none;
+  }
+  .rules-book:not(.flipping) > .rules-page {
+    min-height: 0; overflow: visible; padding: 1rem 1.3rem; border: 1.1rem solid transparent; border-radius: 0;
+    background: linear-gradient(#ffffff55, #ffffff55) padding-box,
+      var(--diary-page-wide-img, none) center / 100% 100% no-repeat border-box #e6d8bb;
+    box-shadow: 0 1rem 2rem #000a; backdrop-filter: none;
+  }
+  #rules-page .rules-book:not(.flipping) > .rules-page { font-size: 1rem; }
+}

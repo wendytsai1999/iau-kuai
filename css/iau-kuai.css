@@ -297,3 +297,12 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
 body.dimmed .bg, body.dimmed-talk .bg, body.dimmed-talk #stage { filter: brightness(.35); }
 .battle.dimming .talk-layout, .battle.dimming .battle-meter:not(.hit) { filter: brightness(.35); }
 @media (prefers-reduced-motion: reduce) { .bg, #stage, .battle .talk-layout { transition: none; } }
+/* 手機：故事比攤開的書還長，改成一張紙條（跟日記彈窗同一種紙），字不會超出書外 */
+@media (max-width: 640px) {
+  .has-diary-img .review-book.diary-box, .review-book.diary-box {
+    aspect-ratio: auto; padding: 1.1rem;
+    background: var(--diary-page-wide-img, none) center / 100% 100% no-repeat, #e6d8bb;
+    box-shadow: 0 1rem 2rem #000a;
+  }
+  .review-paper { padding: 1.1rem 1.2rem; }
+}
