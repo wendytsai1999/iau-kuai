@@ -91,7 +91,7 @@ Object.entries(SHARE_PICS).forEach(([name, file]) => {
 /* 右下「加快」開關：打開時所有等待、打字機、翻頁都變成 1/4 的時間（記在瀏覽器裡，下次還是開著） */
 const FAST_KEY = 'iaukuai-fast';
 const isFast = () => localStorage.getItem(FAST_KEY) === '1';
-const pace = ms => isFast() ? ms / 4 : ms * .85; // 普通速度比程式裡寫的時間快一點（打字一起）
+const pace = ms => isFast() ? ms / 4 : ms; // 普通速度＝程式裡寫的時間（打字一起）
 document.documentElement.classList.toggle('fast', isFast());
 const sleep = ms => new Promise(r => setTimeout(r, pace(ms)));
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
