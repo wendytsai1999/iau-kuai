@@ -303,7 +303,7 @@ function cornerButtons(map) {
     document.documentElement.classList.toggle('fast', on);
   });
   const box = el('div', { class: 'corner', id: 'corner' }, fast,
-    map ? el('button', { class: 'btn small return-map', onclick: map }, el('span', { 'aria-hidden': 'true' }, '‹'), '地圖頁') : null);
+    map ? el('button', { class: 'btn small return-map', onclick: map }, '地圖頁', el('span', { 'aria-hidden': 'true' }, '›')) : null);
   document.body.append(box);
   return box;
 }
