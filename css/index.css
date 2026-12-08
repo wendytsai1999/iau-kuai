@@ -127,7 +127,17 @@ body:has(#opening:not(.hidden)) .topbar .logo { visibility: hidden; }
 /* 開場：阿嬤的照片停在日記旁邊（左上），地圖掉出來時淡掉 */
 .grandma-photo.opening-photo {
   position: absolute; z-index: 2; margin: 0; top: clamp(4.5rem, 12vh, 8rem); left: clamp(.8rem, 6vw, 6rem);
-  width: clamp(5.5rem, 10vw, 9rem); transform: rotate(-6deg); transition: opacity .8s;
+  width: clamp(7rem, 13vw, 12rem); transform: rotate(-6deg); transition: opacity .8s;
 }
+/* 停在日記旁邊：大部分時間不動，每隔幾秒抖一下 */
+.grandma-photo.opening-photo.settled { animation: photo-twitch 5.5s infinite; }
+@keyframes photo-twitch {
+  0%, 86%, 100% { transform: rotate(-6deg); }
+  88% { transform: rotate(-9deg) translateX(-2px); }
+  90% { transform: rotate(-3deg) translateX(2px); }
+  92% { transform: rotate(-8deg) translateX(-1px); }
+  94% { transform: rotate(-5deg); }
+}
+@media (prefers-reduced-motion: reduce) { .grandma-photo.opening-photo.settled { animation: none; } }
 .grandma-photo.opening-photo.gone { opacity: 0; pointer-events: none; }
-@media (max-width: 640px) { .grandma-photo.opening-photo { top: 6.6rem; left: .8rem; width: 4.6rem; } } /* 手機的工具列比較高 */
+@media (max-width: 640px) { .grandma-photo.opening-photo { top: 6.6rem; left: .8rem; width: 5.8rem; } } /* 手機的工具列比較高 */

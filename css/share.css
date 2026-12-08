@@ -168,6 +168,7 @@ html:not(.has-diary-flip-img) .flipping::after {
 .diary-page .diary-mask { padding: 1.2rem 1.4rem; line-height: 1.9; }
 .diary-page h3, .diary-page h4 { margin: 0 0 .4rem; color: var(--red); font-family: var(--serif); letter-spacing: .15em; }
 .diary-page p { margin: 0; }
+.diary-page p + p { margin-top: .8em; } /* 找回的日記頁：阿嬤的故事和原本塗抹的那段之間空一點 */
 .popup:has(> .diary-page) { background: transparent; box-shadow: none; border: 0; padding: .4rem; }
 .popup > .diary-page { margin: 0; }
 
@@ -342,3 +343,14 @@ body.photo-dim::after { opacity: .6; }
 .diary-page p { text-align: justify; text-justify: inter-character; }
 /* 好妖、中立的規則日記右頁：一段話 */
 .rules-page .rule-text { margin: 0; text-align: left; font-size: .88em; line-height: 1.65; letter-spacing: .02em; }
+/* 好妖、中立那頁被塗抹、弄髒：幾塊墨漬疊在字上，零星幾個字暈開，但整段還讀得出來 */
+.rules-page .rule-text.smudged { position: relative; isolation: isolate; }
+.rules-page .rule-text.smudged::after {
+  content: ''; position: absolute; inset: -.6em -.4em; pointer-events: none; mix-blend-mode: multiply;
+  background:
+    radial-gradient(ellipse 22% 14% at 18% 22%, #3b2a1a55, #3b2a1a22 60%, transparent 72%),
+    radial-gradient(ellipse 16% 22% at 78% 48%, #2a1e1444, #2a1e1418 62%, transparent 74%),
+    radial-gradient(ellipse 30% 10% at 46% 84%, #4a35204a, transparent 70%),
+    radial-gradient(circle at 64% 12%, #5a3f2633 0 6%, transparent 9%);
+}
+.rules-page .rule-text .blot { opacity: .35; filter: blur(.8px); }

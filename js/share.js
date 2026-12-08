@@ -171,6 +171,9 @@ function text(v, field = '') {
 
 /* 日記的一頁 = 日記紙（diary-page.webp，沒放時是矩形）＋ 上面的半透明白色遮罩寫字 */
 const diaryPage = (...kids) => el('div', { class: 'diary-box diary-page' }, el('div', { class: 'diary-mask' }, ...kids));
+/* 找回的妖怪日記頁：「和阿嬤的故事」；好妖、中立再接上原本塗抹過的那段（規則段落），兩段合起來才是完整的一頁 */
+const yokaiPage = (d, heading) => diaryPage(heading, el('p', {}, text(d.grandmaStory, 'grandmaStory')),
+  d.faction !== 'bad' && d.ruleText ? el('p', {}, text(d.ruleText)) : null);
 
 /* 阿嬤的照片：夾在最後那封信的最上面（收回全部銅錢才有）。
    share-img/grandma-photo.webp 還沒畫好之前，先是一個空的相框。 */
@@ -199,7 +202,18 @@ function rulesSpread(general, title, specific, heading, mark) {
       el('h3', {}, '通則'), list('general', general, '')),
     el('section', { class: 'rules-page diary-mask' },
       el('h3', {}, title), Array.isArray(specific) ? list('special', specific, 'rules') // 壞妖：專屬規則（條列）
-        : el('p', { class: 'rule-text' }, text(specific, 'ruleText'))));             // 好妖、中立：規則段落（一段話）
+        : el('p', { class: 'rule-text smudged' }, smudge(specific))));                 // 好妖、中立：規則段落（一段話），這頁被塗抹、弄髒過
+}
+/* 被塗抹的那頁：大部分字還看得清楚，零星幾個字被墨暈開（固定是同幾個字，每次看都一樣） */
+function smudge(v) {
+  if (v === undefined || v === null || v === '' || isTodo(v)) return text(v, 'ruleText');
+  const f = document.createDocumentFragment();
+  [...String(v)].forEach((c, i) => {
+    if (c === '\n') f.append(el('br'));
+    else if (i % 9 === 4 && !/[，。、「」：；！？（）]/.test(c)) f.append(el('span', { class: 'blot' }, c));
+    else f.append(c);
+  });
+  return f;
 }
 
 function img(path, { cls = '', alt = '', placeholder = alt } = {}) {
@@ -292,7 +306,7 @@ function topBar({ inLevel = false, onLeave = null, map = null } = {}) {
   let shared = null;
   const need = async () => shared || (shared = await loadShared());
   document.body.prepend(el('header', { class: 'topbar' },
-    el('a', { class: 'logo', href: inLevel ? null : 'index.html' }, '尋妖'),
+    el('a', { class: 'logo', href: inLevel ? null : 'index.html' }, '尋妖，嬤？'),
     el('div', { class: 'tools', role: 'group', 'aria-label': '遊戲工具' },
       el('button', { class: 'tool', onclick: async () => openDiary(await need()) }, '日記'),
       el('button', { class: 'tool', onclick: async () => openCards(await need()) }, '卡冊'),
@@ -399,7 +413,7 @@ async function openDiary(shared) {
     const hint = stories.at(-1)?.hint; // 還有沒開放的阿嬤故事：最後一張的下面放一行小字，告訴玩家還沒看完
     if (hint && stories.length < grandma.stories.length) left.append(el('p', { class: 'diary-hint' }, text(hint)));
     if (!stories.length) left.append(el('p', { class: 'empty-note' }, text(grandma.ending.notEnough)));
-    pages.forEach(d => right.append(diaryPage(el('h4', {}, d.name), el('p', {}, text(d.grandmaStory, 'grandmaStory')))));
+    pages.forEach(d => right.append(yokaiPage(d, el('h4', {}, d.name))));
     body.append(el('div', { class: 'diary-spread' }, left, right));
   }
   return popup(body, { button: '闔上日記' });

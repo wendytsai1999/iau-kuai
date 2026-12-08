@@ -56,9 +56,12 @@
     openingPhoto = grandmaPhoto();
     openingPhoto.classList.add('opening-photo');
     $('opening').append(openingPhoto);
-    if (reducedMotion()) return;
+    if (reducedMotion()) { openingPhoto.classList.add('settled'); return; }
+    openingPhoto.style.opacity = '0';                    // 字打完、停一下才飛出來
+    await sleep(700);
+    openingPhoto.style.opacity = '';
     const r = openingPhoto.getBoundingClientRect();
-    const k = Math.min(2.4, innerHeight * .5 / r.height, innerWidth * .6 / r.width);
+    const k = Math.min(3.2, innerHeight * .62 / r.height, innerWidth * .7 / r.width);
     const center = `translate(${innerWidth / 2 - (r.left + r.width / 2)}px, ${innerHeight / 2 - (r.top + r.height / 2)}px) scale(${k}) rotate(0deg)`;
     const home = 'translate(0, 0) scale(1) rotate(-6deg)';
     await openingPhoto.animate([
@@ -69,6 +72,7 @@
     await openingPhoto.animate([{ transform: center, opacity: 1 }, { transform: home, opacity: 1 }],
       { duration: pace(1300), easing: 'ease-in-out', fill: 'forwards' }).finished;
     openingPhoto.getAnimations().forEach(a => a.cancel()); // 已經停在 CSS 的位置；拿掉動畫，之後才能淡掉
+    openingPhoto.classList.add('settled');               // 放在日記旁邊時，偶爾抖一下
   }
   let beat = 0;
   async function playBeat() {
@@ -109,7 +113,7 @@
       .map(y => loadPlayableYokai(y.id).catch(() => null)))).filter(Boolean);
     if (hash() !== 'ending') return;
     if (!pages.length) right.append(el('p', { class: 'empty-note' }, '還沒有收服任何妖怪。'));
-    pages.forEach(d => right.append(diaryPage(el('h4', {}, d.name), el('p', {}, text(d.grandmaStory, 'grandmaStory')))));
+    pages.forEach(d => right.append(yokaiPage(d, el('h4', {}, d.name))));
     $('ending-last').replaceChildren(text(grandma.ending.last));
     window.scrollTo(0, 0);
     watchPhoto(left.querySelector('.grandma-photo'));

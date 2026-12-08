@@ -21,7 +21,7 @@
   let settings, grandma, list, Y;
   try { ({ settings, grandma, list } = await loadShared()); Y = await loadPlayableYokai(id); }
   catch (e) { return showError(e, $('stage')); }
-  document.title = `尋妖｜${Y.name}`;
+  document.title = `尋妖，嬤？｜${Y.name}`;
   const B = settings.battle;
   const pic = f => yokaiImage(id, f);
   const N = Y.name;
@@ -344,11 +344,10 @@
     await reveal([btn], 0);
     focusGameContent(btn);
   }
-  /* 好妖、中立：1 題。答對 → 好妖出現阿嬤的話 → 收服；中立直接收服。
+  /* 好妖、中立：1 題。答對 → 妖怪回應 → 好妖再出現阿嬤的話 → 收服按鈕；中立：妖怪回應 → 收服按鈕。
      答錯 → 妖怪的反應 → 再選一次；第二次還錯 → 回地圖頁。 */
   function drawSimpleTalk(play = null) { // play：'intro' 新的一題、'wrong' 剛答錯、'right' 剛答對
     const q = (Y.dialogue || [])[0] || { options: [] };
-    if (S.result === '收服' && Y.faction !== 'good') return go('capture');
     if (!play && playIntro && !S.wrong.length && !S.result) play = 'intro';
     playIntro = false;
     const failed = S.result === '失敗', won = S.result === '收服';
@@ -364,10 +363,12 @@
     }, el('span', { class: 'abc' }, 'ABC'[k]), el('span', {}, text(isTodo(o.text) ? '……' : o.text))));
     let reply = null, replyP = null, after = [];
     const lastWrong = q.options[S.wrong.at(-1)];
-    if (won) { // 好妖答對：阿嬤的話
-      after = [diaryPage(el('h4', {}, '阿嬤的話'), el('p', {}, text(Y.grandmaWords, 'grandmaWords'))),
-        el('button', { class: 'btn primary', onclick: () => go('capture') }, '收服')];
-      reply = el('div', { class: 'reply grandma-words', tabindex: '-1' }, ...after);
+    const said = won ? q.options[S.answers[0]?.i] : lastWrong; // 妖怪回應的是哪一個選項
+    if (won) { // 答對：妖怪的回應 →（好妖）阿嬤的話 → 收服
+      replyP = said?.reply ? el('p', { class: 'reply-text' }, text(said.reply)) : null;
+      after = [Y.faction === 'good' ? diaryPage(el('h4', {}, '阿嬤的話'), el('p', {}, text(Y.grandmaWords, 'grandmaWords'))) : null,
+        el('button', { class: 'btn primary', onclick: () => go('capture') }, `成功找回${N}日記頁`)].filter(Boolean);
+      reply = el('div', { class: 'reply grandma-words', tabindex: '-1', 'aria-label': '妖怪的反應' }, replyP, ...after);
     } else if (lastWrong) {
       replyP = lastWrong.reply ? el('p', { class: 'reply-text' }, text(lastWrong.reply)) : null;
       after = failed
@@ -396,7 +397,7 @@
       if (replyP) replyP.replaceChildren();
       focusGameContent(reply);
       await sleep(800);
-      if (replyP) { await reveal([replyP], 0); speak(); await typeText(replyP, lastWrong.reply); await sleep(1300); }
+      if (replyP) { await reveal([replyP], 0); speak(); await typeText(replyP, said.reply); await sleep(1300); }
       await reveal(after, 1200);
       focusGameContent(after.at(-1));
     })();
@@ -406,9 +407,7 @@
     S.mingpanOn = false;
     if (o.type === 'correct') {
       S.answers[0] = { i: o.i, type: o.type }; S.answered = true; S.result = '收服'; save();
-      if (Y.faction === 'good') return drawSimpleTalk('right');
-      drawSimpleTalk(); // 中立：直接收服
-      return;
+      return drawSimpleTalk('right');
     }
     S.wrong.push(o.i);
     if (S.wrong.length >= 2) S.result = '失敗';
@@ -533,9 +532,9 @@
     let roundP, rageLine, ragePs, hint, bagBox;
     if (S.result) {
       const win = S.result === '收服';
-      const endText = win ? `${N}放下了執念。` : `${N}的執念還是比你的命數重，你收服不了牠。`; // 輸贏 = 最後一回合後命數和執念比大小
+      const endText = win ? `${N}放下了執念。` : `${N}的執念還是比你的命數重，你收服不了他。`; // 輸贏 = 最後一回合後命數和執念比大小
       const endP = el('p', {}, endText), endLine = el('div', { class: 'line' }, endP);
-      const after = win ? el('button', { class: 'btn primary', onclick: () => go('capture') }, '收服') : el('p', {}, '回到地圖後可以再挑戰一次。');
+      const after = win ? el('button', { class: 'btn primary', onclick: () => go('capture') }, `成功找回${N}日記頁`) : el('p', {}, '回到地圖後可以再挑戰一次。');
       talk.append(el('p', { class: 'step-no' }, '執念力場結束'), endLine, after);
       const endNo = talk.querySelector('.step-no');
       if (battleIntro) (async () => {           // 剛打完：「執念力場結束」和結果一起出現，再出現按鈕
@@ -555,7 +554,7 @@
       if (log) talk.append(el('div', { class: 'reply' }, el('p', { class: 'used' }, log.used),
         el('div', { class: 'line' }, el('span', { class: 'speaker' }, N), el('p', {}, text(log.reply, log.field))),
         el('button', { class: 'btn primary', onclick: nextRound }, S.round + 1 < B.rounds ? '下一回合' : '看結果')));
-      else if (left.length) talk.append(hint = el('p', { class: 'hint' }, '從背包拿一樣東西回應牠：'),
+      else if (left.length) talk.append(hint = el('p', { class: 'hint' }, '從背包拿一樣東西回應他：'),
         bagBox = el('section', { class: 'inventory battle-bag', 'aria-label': '背包' },
           el('div', { class: 'inventory-label' }, img('share-img/backpack.webp', { cls: 'backpack-pic', placeholder: '背包插圖' }), el('h3', {}, '背包')),
           el('div', { class: 'bag' }, left.map(({ b, i }) => {
@@ -644,18 +643,19 @@
     const coins = getProgress().captured.length;
     $('coin-count').textContent = `${coins}/14`;
     $('screen-capture').replaceChildren(el('div', { class: 'inner capture' },
-      el('h2', {}, `收服了${N}`),
+      el('h2', {}, `找回的日記頁：${N}`),
       el('div', { class: 'capture-cols' }, drawCard(Y, id),
         el('div', {},
-          diaryPage(el('h3', {}, `日記被撕掉的一頁：${N}`), el('p', {}, text(Y.grandmaStory, 'grandmaStory'))),
-          el('p', { class: 'got-coin' }, el('span', { class: 'coin big' }), `${N}交出了阿嬤留下的銅錢。你已經收回 ${coins} 枚。`)))));
+          yokaiPage(Y, null),
+          el('p', { class: 'got-coin' }, el('span', { class: 'coin big' }), `${N}交出了阿嬤留下的銅錢。你已經收回 ${coins} 枚。`),
+          el('a', { class: 'btn primary back-hunt', href: 'map.html' }, '回到地圖繼續尋妖')))));
     /* 收服的當下：彈窗左右對開，左邊圖卡、右邊這隻妖怪和阿嬤的故事；關掉後，湊滿 3／6／14 枚就接著跳阿嬤的故事 */
     if (!S.capturePopped) {
       S.capturePopped = true; save();
       await popup(el('div', { class: 'capture-pop' },
-        el('h2', {}, `收服了${N}`),
+        el('h2', {}, `找回的日記頁：${N}`),
         el('div', { class: 'capture-spread' }, drawCard(Y, id),
-          diaryPage(el('h3', {}, `日記被撕掉的一頁：${N}`), el('p', {}, text(Y.grandmaStory, 'grandmaStory'))))), { button: '收進卡冊' });
+          yokaiPage(Y, null))), { button: '收進卡冊' });
     }
     for (const s of unlocked)
       await popup(grandmaPage(grandma, s), { button: '闔上日記' });

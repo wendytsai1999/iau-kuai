@@ -79,7 +79,7 @@ function checkYokai(raw, listFaction) {
     dlg.slice(0, 1).forEach((q, i) => {
       const types = checkQ(q, i, ['correct', 'wrong'], '答對、答錯');
       if (types.length && types.every(t => !isBlank(t)) && types.filter(t => t === 'correct').length !== 1) err('對話第 1 題要剛好 1 個「答對」的選項');
-      (q?.options || []).forEach((o, j) => { if (o?.type === 'wrong' && o.reply === undefined) err(`對話第 1 題 › 選項 ${ABC[j]} 是答錯，少了「妖怪反應」`); });
+      (q?.options || []).forEach((o, j) => { if (o && o.reply === undefined) err(`對話第 1 題 › 選項 ${ABC[j]} 少了「妖怪反應」（答對、答錯都要有）`); });
     });
     if (f === 'good') need(d.grandmaWords, '阿嬤的話');
   } else {
