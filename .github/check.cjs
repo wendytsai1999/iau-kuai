@@ -125,6 +125,13 @@ for (const f of ['data/settings.json', 'data/grandma.json', 'data/list.json']) {
 const folders = fs.readdirSync(path.join(ROOT, 'iau-kuai'), { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name);
 for (const y of list) if (!folders.includes(y.id)) { errors++; w(`- ❌ list.json 裡有「${y.id}」，但 iau-kuai/ 裡沒有這個資料夾`); }
 for (const f of folders) if (!list.some(y => y.id === f)) w(`- ⚠️ 資料夾「${f}」不在 data/list.json 裡，地圖上不會出現`);
+/* 頁碼（page）：日記第幾頁，要是 1 開始的整數、不能重複 */
+const pages = {};
+for (const y of list) {
+  if (!Number.isInteger(y.page) || y.page < 1) { errors++; w(`- ❌ list.json 的「${y.id}」頁碼（page）要寫 1 以上的整數`); continue; }
+  if (pages[y.page]) { errors++; w(`- ❌ list.json 的「${y.id}」和「${pages[y.page]}」都是第 ${y.page} 頁`); }
+  pages[y.page] = y.id;
+}
 
 w('\n| 妖怪 | 格式問題 | 還沒填的欄位 | 缺圖 |');
 w('| --- | --- | --- | --- |');

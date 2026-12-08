@@ -51,7 +51,7 @@ async function loadPlayableYokai(id) {
 
 let listData;
 const loadList = () => listData ??= loadJSON('data/list.json').then(l => {
-  l.yokai.forEach((y, i) => { pageOf[y.id] = i + 1; });
+  l.yokai.forEach((y, i) => { pageOf[y.id] = Number(y.page) || i + 1; });
   const shown = l.yokai.filter(y => y.show !== false);
   shown.forEach(y => { factionOf[y.id] = Rules.FACTION_ZH[y.faction] || y.faction; });
   return shown;
@@ -175,7 +175,7 @@ const diaryPage = (...kids) => el('div', { class: 'diary-box diary-page' }, el('
 /* 日記類的長文字一句一行：句號、問號、驚嘆號（連同後面的引號）後面換行，標點才不會剛好排成一直列 */
 const sentenceLines = v => String(v).replace(/([。！？]+[」』）]*)(?=[^\n」』）。！？])/g, '$1\n');
 const diaryText = (v, field) => (v === undefined || v === null || v === '' || isTodo(v)) ? text(v, field) : text(sentenceLines(v), field);
-/* 頁碼：第 1–14 頁是 data/list.json 由上到下的妖怪，後面接阿嬤的體悟（第 15–17 頁） */
+/* 頁碼：妖怪頁看 data/list.json 的「page」（沒寫就照由上到下的順序），後面接阿嬤的體悟（最後一頁之後，第 15–17 頁） */
 const pageOf = {}, pageNo = n => n ? el('span', { class: 'page-no' }, `第 ${n} 頁`) : null;
 /* 找回的妖怪日記頁，整頁都是阿嬤寫的：
    好妖、中立 = 上面是原本塗抹過、一直看得到的那段（規則段落，紙色深、留著淡淡墨漬）＋ 下面是這次找回的「和阿嬤的故事」（紙色亮）；
@@ -196,7 +196,7 @@ function grandmaPhoto() {
 }
 /* 阿嬤故事的一頁；最後一封信夾著照片 */
 function grandmaPage(grandma, s) {
-  const page = diaryPage(pageNo(grandma.stories.indexOf(s) + 1 + (Object.keys(pageOf).length || 14)), el('h4', {}, s.title), el('p', {}, diaryText(s.text)));
+  const page = diaryPage(pageNo(grandma.stories.indexOf(s) + 1 + (Math.max(0, ...Object.values(pageOf)) || 14)), el('h4', {}, s.title), el('p', {}, diaryText(s.text)));
   if (s === grandma.stories.at(-1)) page.firstChild.prepend(grandmaPhoto());
   return page;
 }
@@ -422,7 +422,7 @@ async function openDiary(shared) {
     const hint = stories.at(-1)?.hint; // 還有沒開放的阿嬤故事：最後一張的下面放一行小字，告訴玩家還沒看完
     if (hint && stories.length < grandma.stories.length) left.append(el('p', { class: 'diary-hint' }, text(hint)));
     if (!stories.length) left.append(el('p', { class: 'empty-note' }, text(grandma.ending.notEnough)));
-    pages.forEach(d => right.append(yokaiPage(d, el('h4', {}, d.name))));
+    pages.sort((a, b) => (pageOf[a.id] || 0) - (pageOf[b.id] || 0)).forEach(d => right.append(yokaiPage(d, el('h4', {}, d.name)))); // 照頁碼排
     body.append(el('div', { class: 'diary-spread' }, left, right));
   }
   return popup(body, { button: '闔上日記' });

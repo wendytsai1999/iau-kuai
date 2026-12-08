@@ -118,7 +118,7 @@
       .map(y => loadPlayableYokai(y.id).catch(() => null)))).filter(Boolean);
     if (hash() !== 'ending') return;
     if (!pages.length) right.append(el('p', { class: 'empty-note' }, '還沒有收服任何妖怪。'));
-    pages.forEach(d => right.append(yokaiPage(d, el('h4', {}, d.name))));
+    pages.sort((a, b) => (pageOf[a.id] || 0) - (pageOf[b.id] || 0)).forEach(d => right.append(yokaiPage(d, el('h4', {}, d.name)))); // 照頁碼排
     $('ending-last').replaceChildren(text(grandma.ending.last));
     window.scrollTo(0, 0);
     watchPhoto(left.querySelector('.grandma-photo'));
