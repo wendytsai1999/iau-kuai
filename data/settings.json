@@ -19,7 +19,7 @@
 
   "hp": { "base": 50, "perPoint": 2, "min": 30, "max": 100 },
 
-  "shop": { "slots": 2, "uselessCount": 4 },
+  "shop": { "slots": 2, "uselessCount": 2 },
 
   "backgrounds": {
     "arrive": "bg-q1.webp",

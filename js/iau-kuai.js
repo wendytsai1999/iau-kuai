@@ -77,7 +77,7 @@
   const setTalkBg = () => setBg(`bg-q${S.q + 1}.webp`, `第 ${S.q + 1} 段對話背景`);
   const equipmentLabel = item => item.name && !isTodo(item.name) ? `${item.name}插圖` : '裝備插圖';
 
-  /* shop list: own 本命 + 有效 + 4 useless items taken at random from other yokai */
+  /* shop list: own 本命 + 有效 + settings.shop.uselessCount (2) useless items taken at random from other yokai */
   async function buildShop() {
     const own = [{ ...Y.battle.itemMain, kind: 'key', image: pic('item-main.webp') }, { ...Y.battle.itemGood, kind: 'useful', image: pic('item-good.webp') }];
     const others = (await Promise.all(list.filter(y => y.id !== id).map(async y => {

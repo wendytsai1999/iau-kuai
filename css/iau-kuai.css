@@ -176,7 +176,7 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
 .wallet-tick { position: absolute; top: -.25rem; bottom: -.25rem; width: 1px; background: var(--paper); opacity: .7; }
 .wallet-tick small { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: .15rem; font-size: .7rem; color: var(--grey); }
 .shop-shelf { position: relative; margin: 1.5rem 0 2rem; }
-.shelf { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+.shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
 .shelf-mask {
   position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .7rem;
   background: #0b090e70; border: 1px solid var(--edge); border-radius: .35rem;
