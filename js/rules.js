@@ -10,9 +10,9 @@
     '決戰': 'battle', '兩句話': 'lines', '本命裝備': 'itemMain', '有效裝備': 'itemGood', '用錯裝備時': 'uselessReply',
     '和阿嬤的故事': 'grandmaStory', '圖卡': 'card', 'MBTI': 'mbti', '文化脈絡': 'knowledge', '出處': 'source', '違反第幾條': 'ruleNo'
   };
-  /* 好妖、中立：段落 → 1 題（答對／答錯）；壞妖：專屬規則 → 3 題 → 故事複習 → 決戰 */
+  /* 好妖、中立：段落 → 1 題（對／錯）；壞妖：專屬規則 → 3 題 → 故事複習 → 決戰 */
   const FACTION_ZH = { '好妖': 'good', '中立': 'neutral', '壞妖': 'bad' };
-  const TYPE_ZH = { '理解': 'understand', '逗樂': 'amuse', '冒犯': 'offend', '違反通則': 'break-general', '違反專屬規則': 'break-special', '答對': 'correct', '答錯': 'wrong' };
+  const TYPE_ZH = { '理解': 'understand', '逗樂': 'amuse', '冒犯': 'offend', '違反通則': 'break-general', '違反專屬規則': 'break-special', '對': 'correct', '錯': 'wrong', '答對': 'correct', '答錯': 'wrong' }; // 答對／答錯是舊寫法，也讀得懂
 
   function convert(v) {
     if (Array.isArray(v)) return v.map(convert);
@@ -24,6 +24,12 @@
     if (!raw || typeof raw !== 'object') return raw;
     const d = convert(raw);
     if (FACTION_ZH[d.faction]) d.faction = FACTION_ZH[d.faction];
+    /* 圖卡：傳說放在「圖卡」裡（舊檔放最上層也讀得懂）；第二段可以叫「文化脈絡」或「補充說明」，標題跟著顯示 */
+    if (d.card && typeof d.card === 'object') {
+      if (d.card.legend !== undefined) d.legend = d.card.legend;
+      if (d.card['補充說明'] !== undefined && d.card.knowledge === undefined) { d.card.knowledge = d.card['補充說明']; d.card.knowledgeTitle = '補充說明'; }
+      else d.card.knowledgeTitle = '文化脈絡';
+    }
     (Array.isArray(d.dialogue) ? d.dialogue : []).forEach(q => (q && Array.isArray(q.options) ? q.options : []).forEach(o => { if (o && TYPE_ZH[o.type]) o.type = TYPE_ZH[o.type]; }));
     return d;
   }

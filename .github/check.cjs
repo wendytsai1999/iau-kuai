@@ -21,9 +21,9 @@ const hasText = v => typeof v === 'string' && v.trim() !== '';
 /* 還沒填：空的、null 或「待補…」（內容改由試算表收集，json 裡沒填的就留空） */
 const isBlank = v => v === null || (typeof v === 'string' && (v.trim() === '' || isTodo(v)));
 
-/* how many fields are still unfilled（「場景」、選項的「妖怪反應」、圖卡的「文化脈絡」可以空著，不算） */
+/* how many fields are still unfilled（「場景」、選項的「妖怪反應」、圖卡的「文化脈絡／補充說明」可以空著，不算） */
 function countUnfilled(v, key = '', inOption = false) {
-  if (v === null || typeof v === 'string') return isBlank(v) && !(key === '場景' || key === '文化脈絡' || (inOption && key === '妖怪反應')) ? 1 : 0;
+  if (v === null || typeof v === 'string') return isBlank(v) && !(key === '場景' || key === '文化脈絡' || key === '補充說明' || (inOption && key === '妖怪反應')) ? 1 : 0;
   if (Array.isArray(v)) return v.reduce((n, x) => n + countUnfilled(x, key), 0);
   if (v && typeof v === 'object') return Object.keys(v).reduce((n, k) => n + countUnfilled(v[k], k, '回答' in v), 0);
   return 0;
@@ -31,11 +31,12 @@ function countUnfilled(v, key = '', inOption = false) {
 
 /* 每個陣營該有的欄位（json 的中文欄位名；多了或少了都算格式問題） */
 const FIELDS = {
-  good:    ['名字', '地點', '陣營', '傳說', '阿嬤的痕跡', '規則段落', '對話', '阿嬤的話', '和阿嬤的故事', '圖卡'],
-  neutral: ['名字', '地點', '陣營', '傳說', '規則段落', '對話', '和阿嬤的故事', '圖卡'],
-  bad:     ['名字', '地點', '陣營', '傳說', '阿嬤的痕跡', '專屬規則', '對話', '故事複習', '決戰', '和阿嬤的故事', '圖卡']
+  good:    ['名字', '地點', '陣營', '阿嬤的痕跡', '規則段落', '對話', '阿嬤的話', '和阿嬤的故事', '圖卡'],
+  neutral: ['名字', '地點', '陣營', '規則段落', '對話', '和阿嬤的故事', '圖卡'],
+  bad:     ['名字', '地點', '陣營', '阿嬤的痕跡', '專屬規則', '對話', '故事複習', '決戰', '和阿嬤的故事', '圖卡']
 };
-const CARD_FIELDS = ['MBTI', '文化脈絡', '出處'];
+const CARD_FIELDS = ['MBTI', '傳說', '出處']; // 再加「文化脈絡」或「補充說明」其中一個（標題由填表的人選）
+const CARD_TITLES = ['文化脈絡', '補充說明'];
 const BATTLE_FIELDS = ['兩句話', '本命裝備', '有效裝備', '用錯裝備時'];
 
 /* Check one yokai. listFaction = data/list.json 寫的陣營（中文）。Returns { errors, unfilled } */
@@ -54,9 +55,14 @@ function checkYokai(raw, listFaction) {
   if (!f) { err(`「陣營」只能填 ${Object.keys(FACTION_ZH).join('、')}，現在是「${zhFaction}」`); return { errors, unfilled: countUnfilled(raw) }; }
   if (listFaction !== zhFaction) err(`陣營對不起來：data/list.json 寫「${listFaction}」，這個檔案寫「${zhFaction}」`);
   exact(Object.keys(raw), FIELDS[f], '');
-  if (raw['圖卡'] && typeof raw['圖卡'] === 'object') exact(Object.keys(raw['圖卡']), CARD_FIELDS, '「圖卡」裡');
+  if (raw['圖卡'] && typeof raw['圖卡'] === 'object') {
+    const keys = Object.keys(raw['圖卡']), titles = keys.filter(k => CARD_TITLES.includes(k));
+    exact(keys.filter(k => !CARD_TITLES.includes(k)), CARD_FIELDS, '「圖卡」裡');
+    if (!titles.length) err('「圖卡」裡少了「文化脈絡」或「補充說明」（內容可以空著）');
+    if (titles.length > 1) err('「圖卡」裡的「文化脈絡」和「補充說明」只能留一個');
+  }
 
-  need(d.name, '名字'); need(d.place, '地點'); need(d.legend, '傳說'); need(d.grandmaStory, '和阿嬤的故事');
+  need(d.name, '名字'); need(d.place, '地點'); need(d.legend, '圖卡 › 傳說'); need(d.grandmaStory, '和阿嬤的故事');
   if (f !== 'neutral') need(d.trace, '阿嬤的痕跡');
   const dlg = Array.isArray(d.dialogue) ? d.dialogue : [];
   const checkQ = (q, i, types, typeNames) => {
@@ -77,9 +83,9 @@ function checkYokai(raw, listFaction) {
     need(d.ruleText, '規則段落');
     if (dlg.length !== 1) err('「對話」要剛好 1 題');
     dlg.slice(0, 1).forEach((q, i) => {
-      const types = checkQ(q, i, ['correct', 'wrong'], '答對、答錯');
-      if (types.length && types.every(t => !isBlank(t)) && types.filter(t => t === 'correct').length !== 1) err('對話第 1 題要剛好 1 個「答對」的選項');
-      (q?.options || []).forEach((o, j) => { if (o && o.reply === undefined) err(`對話第 1 題 › 選項 ${ABC[j]} 少了「妖怪反應」（答對、答錯都要有）`); });
+      const types = checkQ(q, i, ['correct', 'wrong'], '對、錯');
+      if (types.length && types.every(t => !isBlank(t)) && types.filter(t => t === 'correct').length !== 1) err('對話第 1 題要剛好 1 個「對」的選項');
+      (q?.options || []).forEach((o, j) => { if (o && o.reply === undefined) err(`對話第 1 題 › 選項 ${ABC[j]} 少了「妖怪反應」（對、錯都要有）`); });
     });
     if (f === 'good') need(d.grandmaWords, '阿嬤的話');
   } else {

@@ -399,7 +399,7 @@ function drawCard(d, id) {
   const back = el('div', { class: 'face back' },
     el('h3', {}, d.name),
     ...section('傳說', d.legend),
-    ...(isTodo(c.knowledge) || !c.knowledge ? [] : section('文化脈絡', c.knowledge)), // 可空：沒寫就不顯示
+    ...(isTodo(c.knowledge) || !c.knowledge ? [] : section(c.knowledgeTitle || '文化脈絡', c.knowledge)), // 可空：沒寫就不顯示；標題是「文化脈絡」或「補充說明」
     ...section('出處', c.source));
   const card = el('div', { class: 'card', tabindex: 0 }, el('div', { class: 'card-body' }, front, back));
   card.addEventListener('click', () => card.classList.toggle('flipped'));
