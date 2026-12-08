@@ -16,7 +16,7 @@
   note.replaceChildren(el('span', {}, leftPage), el('span', {}, text(rightPage.join('\n'))));
 
   /* 每一步是一串「一個接一個」的動作，做完才出現按鈕。
-     日記只有兩種樣子：不翻 = share-img/diary.webp、翻動（按「查看封底」）= share-img/diary-torn.gif（破爛的日記，不停重播，見 share.js）。 */
+     日記只有兩種樣子：不翻 = share-img/diary-upright.webp、翻動（按「查看封底」）= share-img/diary-torn.gif（破爛的日記，不停重播，見 share.js）。 */
   const say = async line => {
     narration.classList.toggle('hidden', !line);
     $('narration-announcement').textContent = line || '';
@@ -104,24 +104,14 @@
     if (!on) return;
     const coins = getProgress().captured.length;
     $('ending-map').textContent = coins >= shared.list.length ? '回到地圖' : '回到地圖繼續尋妖'; // 還沒尋完就提醒還能繼續
-    const box = $('ending-body'); box.replaceChildren(el('p', {}, `你收回了 ${coins} 枚銅錢。`));
-    /* 左右對開：左邊阿嬤自己的故事，右邊收服的妖怪們 */
-    const left = el('div', {}, el('h3', {}, '阿嬤的體悟'));
-    const right = el('div', {}, el('h3', {}, '阿嬤和妖怪們'));
-    box.append(el('div', { class: 'diary-spread' }, left, right));
-    const open = grandma.stories.filter(s => coins >= s.coins);
-    if (!open.length) left.append(el('p', {}, text(grandma.ending.notEnough)));
-    open.forEach(s => left.append(grandmaPage(grandma, s)));
-    const hint = open.at(-1)?.hint; // 還有沒開放的阿嬤故事：最後一張的下面放一行小字，告訴玩家還沒看完
-    if (hint && open.length < grandma.stories.length) left.append(el('p', { class: 'diary-hint' }, text(hint)));
-    const pages = (await Promise.all(shared.list.filter(y => getProgress().captured.includes(y.id))
-      .map(y => loadPlayableYokai(y.id).catch(() => null)))).filter(Boolean);
+    const pages = await capturedPages(shared.list);
     if (hash() !== 'ending') return;
-    if (!pages.length) right.append(el('p', { class: 'empty-note' }, '還沒有收服任何妖怪。'));
-    pages.sort((a, b) => (pageOf[a.id] || 0) - (pageOf[b.id] || 0)).forEach(d => right.append(yokaiPage(d, el('h4', {}, d.name)))); // 照頁碼排
+    /* 左右對開：左邊阿嬤自己的故事，右邊收服的妖怪們（share.js diarySpread） */
+    const spread = diarySpread(grandma, coins, pages, { emptyRight: '還沒有收服任何妖怪。', plainNote: true });
+    $('ending-body').replaceChildren(el('p', {}, `你收回了 ${coins} 枚銅錢。`), spread);
     $('ending-last').replaceChildren(text(grandma.ending.last));
     window.scrollTo(0, 0);
-    watchPhoto(left.querySelector('.grandma-photo'));
+    watchPhoto(spread.querySelector('.grandma-photo'));
   }
 
   /* 阿嬤的照片：讀到最後那封信時，照片先從信裡滑出來、放大停在畫面中間，再夾回信上（每次進結局一次） */

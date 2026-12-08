@@ -1,8 +1,4 @@
 {
-  "title": "尋妖，嬤？",
-  "subtitle": "阿嬤留下的十四枚銅錢",
-  "playerName": "林文嘉",
-
   "generalRules": [
     "給他機會講話。",
     "別說出你的姓。"
@@ -10,11 +6,11 @@
   "ruleBrokenHint": "日記上不是寫了嗎？",
 
   "optionTypes": {
-    "understand":    { "label": "理解",       "favor": 20, "anger": 0 },
-    "amuse":         { "label": "逗樂",       "favor": 10, "anger": 0 },
-    "offend":        { "label": "冒犯",       "favor": 0,  "anger": 5 },
-    "break-general": { "label": "違反通則",   "favor": 0,  "anger": 10 },
-    "break-special": { "label": "違反專屬規則", "favor": 0,  "anger": 15 }
+    "understand":    { "favor": 20, "anger": 0 },
+    "amuse":         { "favor": 10, "anger": 0 },
+    "offend":        { "favor": 0,  "anger": 5 },
+    "break-general": { "favor": 0,  "anger": 10 },
+    "break-special": { "favor": 0,  "anger": 15 }
   },
 
   "hp": { "base": 50, "perPoint": 2, "min": 30, "max": 100 },
@@ -72,8 +68,5 @@
       "calm": 5, "effect": "抵銷怒氣 5（好妖、中立沒有怒氣，用不到）。", "when": "怒氣大於 0、三題還沒答完時。" }
   ],
 
-  "endAfter": 3,
-
-  "factions": { "good": "好妖", "neutral": "中立", "bad": "壞妖" },
-  "itemKinds": { "key": "本命", "useful": "有效", "useless": "沒用" }
+  "endAfter": 3
 }

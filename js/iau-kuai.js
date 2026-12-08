@@ -75,7 +75,7 @@
     probe.src = path;
   }
   const setTalkBg = () => setBg(`bg-q${S.q + 1}.webp`, `第 ${S.q + 1} 段對話背景`);
-  const equipmentLabel = item => item.name && !isTodo(item.name) ? `${item.name}插圖` : '裝備插圖';
+  const equipmentLabel = item => !blank(item.name) ? `${item.name}插圖` : '裝備插圖';
 
   /* shop list: own 本命 + 有效 + settings.shop.uselessCount (2) useless items taken at random from other yokai */
   async function buildShop() {
@@ -84,7 +84,7 @@
       try { const d = await loadYokai(y.id); return [['itemMain', 'item-main.webp'], ['itemGood', 'item-good.webp']]
         .map(([k, f]) => ({ name: (d.battle || {})[k] && d.battle[k].name, kind: 'useless', image: `${yokaiDir(y.id)}img/${f}`, from: y.name })); }
       catch (e) { return []; }
-    }))).flat().filter(x => x.name && !isTodo(x.name));
+    }))).flat().filter(x => !blank(x.name));
     const pool = shuffle(others).slice(0, settings.shop.uselessCount);
     while (pool.length < settings.shop.uselessCount) pool.push({ name: '陌生的物件', kind: 'useless', image: '' });
     return shuffle(own.concat(pool));
@@ -151,13 +151,14 @@
     roll.classList.remove('hidden');
   }
 
-  /* 一句一句出現：先把要出現的東西藏起來，再照順序一個一個淡入 */
   /* 妖怪開口：立繪抖一下 */
   function speak() {
     const s = document.querySelector('.screen.on .stand .full');
     if (!s || reducedMotion()) return;
     s.classList.remove('speaking'); void s.offsetWidth; s.classList.add('speaking');
   }
+  const standPic = () => el('div', { class: 'stand' }, img(pic('full.webp'), { cls: 'full', alt: N, placeholder: `${N}立繪` }));
+  /* 一句一句出現：先把要出現的東西藏起來，再照順序一個一個淡入 */
   const hideAll = nodes => nodes.forEach(n => n && n.classList.add('pending'));
   /* 剛出現的東西如果在畫面下面看不到（或被下方的好感／怒氣列、右下按鈕擋住），就自動往下捲到它（手機尤其需要）。
      只往下捲；東西比畫面還高時，捲到它的頂端剛好在上方工具列下面為止。 */
@@ -265,9 +266,7 @@
     if (screen.isConnected) await reveal([btn], 0);
   }
 
-  /* talk
-     新的一題（playIntro）：場景字和立繪一起出現 → 妖怪對話框 → 妖怪的話（打字機）→「你的回應」→ 選項一列一列出現。
-     重新整理時直接全部顯示。 */
+  /* talk：新的一題（playIntro）播出場動畫（talkScreen），重新整理時直接全部顯示 */
   let playIntro = false;
   function drawTalk() {
     if (simple) return drawSimpleTalk();
@@ -276,33 +275,46 @@
     const ans = S.answered ? S.answers[S.q] : null;
     const intro = playIntro && !ans;
     playIntro = false;
-    const opts = (S.order[S.q] || []).map(i => ({ ...q.options[i], i }));
+    const talk = talkScreen(q, S.q, o => ({
+      lit: S.mingpanOn && o.type === 'understand' && !ans, picked: ans && ans.i === o.i, off: !!ans, pick: () => answer(o) }));
+    talk.render(ans ? el('div', { class: 'reply', tabindex: '-1', 'aria-label': '妖怪的反應' },
+      ans.reply ? el('p', { class: 'reply-text' }, text(ans.reply)) : null,
+      el('button', { class: 'btn primary', onclick: nextQ }, S.q + 1 < qs.length ? '下一步' : '準備進入執念力場')) : null);
+    updateBar();
+    if (intro) talk.intro();
+  }
+  /* 一題的畫面（壞妖、好妖、中立共用）：立繪、場景字、妖怪的話、「你的回應」和選項。
+     look(o) 給每個選項：lit 命盤亮起、picked 選過、wrong 選錯、off 不能按、pick 按下去做的事。
+     render(reply) 把畫面放上去（reply 是下面妖怪的反應那一塊）；intro() 播新一題的出場：
+     場景字和立繪一起出現 → 妖怪對話框 → 妖怪的話（打字機）→「你的回應」→ 選項一列一列出現 */
+  function talkScreen(q, qi, look) {
     const sceneP = q.scene ? el('p', { class: 'scene' }, text(q.scene, 'scene')) : null;
     const saysP = el('p', {}, text(q.says, 'says'));
-    const stand = el('div', { class: 'stand' }, img(pic('full.webp'), { cls: 'full', alt: N, placeholder: `${N}立繪` }));
+    const stand = standPic();
     const line = el('div', { class: 'line' }, el('span', { class: 'speaker' }, N), saysP);
     const label = el('h2', { class: 'response-label', id: 'response-label' }, '你的回應');
-    const buttons = opts.map((o, k) => el('button', { class: `option ${S.mingpanOn && o.type === 'understand' && !ans ? 'lit' : ''} ${ans && ans.i === o.i ? 'picked' : ''}`,
-      disabled: !!ans, onclick: () => answer(o) }, el('span', { class: 'abc' }, 'ABC'[k]), el('span', {}, text(isTodo(o.text) ? '……' : o.text))));
-    $('screen-talk').replaceChildren(el('div', { class: 'talk-layout' }, stand,
-      el('div', { class: 'talk' }, sceneP, line,
-        el('div', { class: 'options', role: 'group', 'aria-labelledby': 'response-label' }, label, buttons),
-        ans ? el('div', { class: 'reply', tabindex: '-1', 'aria-label': '妖怪的反應' },
-          ans.reply ? el('p', { class: 'reply-text' }, text(ans.reply)) : null,
-          el('button', { class: 'btn primary', onclick: nextQ }, S.q + 1 < qs.length ? '下一步' : '準備進入執念力場')) : null)));
-    updateBar();
-    if (intro) (async () => {
-      hideAll([sceneP, stand, line, label, ...buttons]);
-      saysP.replaceChildren();
-      await sleep(600);
-      await reveal([sceneP, stand], 0);                                 // 場景字和立繪同時出現
-      await sleep(1800);
-      await reveal([line], 900);                                        // 妖怪的對話框 → 打字機
-      speak(); await typeText(saysP, q.says, 'says');
-      await sleep(1200);
-      label.classList.remove('pending'); label.classList.add('appear'); // 「你的回應」和第一個選項一起出現
-      await reveal(buttons, 900);
-    })();
+    const buttons = (S.order[qi] || []).map((i, k) => {
+      const o = { ...q.options[i], i }, s = look(o);
+      return el('button', { class: ['option', s.lit && 'lit', (s.picked || s.wrong) && 'picked', s.wrong && 'wrong'].filter(Boolean).join(' '),
+        disabled: !!s.off, onclick: s.pick }, el('span', { class: 'abc' }, 'ABC'[k]), el('span', {}, text(blank(o.text) ? '……' : o.text)));
+    });
+    return {
+      render: reply => $('screen-talk').replaceChildren(el('div', { class: 'talk-layout' }, stand,
+        el('div', { class: 'talk' }, sceneP, line,
+          el('div', { class: 'options', role: 'group', 'aria-labelledby': 'response-label' }, label, buttons), reply))),
+      intro: async () => {
+        hideAll([sceneP, stand, line, label, ...buttons]);
+        saysP.replaceChildren();
+        await sleep(600);
+        await reveal([sceneP, stand], 0);                                 // 場景字和立繪同時出現
+        await sleep(1800);
+        await reveal([line], 900);                                        // 妖怪的對話框 → 打字機
+        speak(); await typeText(saysP, q.says, 'says');
+        await sleep(1200);
+        label.classList.remove('pending'); label.classList.add('appear'); // 「你的回應」和第一個選項一起出現
+        await reveal(buttons, 900);
+      }
+    };
   }
   function focusGameContent(target) {
     if (!target) return;
@@ -351,16 +363,9 @@
     if (!play && playIntro && !S.wrong.length && !S.result) play = 'intro';
     playIntro = false;
     const failed = S.result === '失敗', won = S.result === '收服';
-    const opts = (S.order[0] || []).map(i => ({ ...q.options[i], i }));
-    const sceneP = q.scene ? el('p', { class: 'scene' }, text(q.scene, 'scene')) : null;
-    const saysP = el('p', {}, text(q.says, 'says'));
-    const stand = el('div', { class: 'stand' }, img(pic('full.webp'), { cls: 'full', alt: N, placeholder: `${N}立繪` }));
-    const line = el('div', { class: 'line' }, el('span', { class: 'speaker' }, N), saysP);
-    const label = el('h2', { class: 'response-label', id: 'response-label' }, '你的回應');
-    const buttons = opts.map((o, k) => el('button', {
-      class: `option ${S.mingpanOn && o.type === 'correct' && !S.result ? 'lit' : ''} ${S.wrong.includes(o.i) ? 'picked wrong' : ''} ${won && S.answers[0]?.i === o.i ? 'picked' : ''}`,
-      disabled: !!S.result || S.wrong.includes(o.i), onclick: () => answerSimple(o)
-    }, el('span', { class: 'abc' }, 'ABC'[k]), el('span', {}, text(isTodo(o.text) ? '……' : o.text))));
+    const talk = talkScreen(q, 0, o => ({
+      lit: S.mingpanOn && o.type === 'correct' && !S.result, wrong: S.wrong.includes(o.i), picked: won && S.answers[0]?.i === o.i,
+      off: !!S.result || S.wrong.includes(o.i), pick: () => answerSimple(o) }));
     let reply = null, replyP = null, after = [];
     const lastWrong = q.options[S.wrong.at(-1)];
     const said = won ? q.options[S.answers[0]?.i] : lastWrong; // 妖怪回應的是哪一個選項
@@ -376,22 +381,9 @@
         : [el('p', { class: 'hint' }, '再想想，重新選一次。')];
       reply = el('div', { class: 'reply', tabindex: '-1', 'aria-label': '妖怪的反應' }, replyP, ...after);
     }
-    $('screen-talk').replaceChildren(el('div', { class: 'talk-layout' }, stand,
-      el('div', { class: 'talk' }, sceneP, line,
-        el('div', { class: 'options', role: 'group', 'aria-labelledby': 'response-label' }, label, buttons), reply)));
+    talk.render(reply);
     updateRelic();
-    if (play === 'intro') (async () => {
-      hideAll([sceneP, stand, line, label, ...buttons]);
-      saysP.replaceChildren();
-      await sleep(600);
-      await reveal([sceneP, stand], 0);
-      await sleep(1800);
-      await reveal([line], 900);
-      speak(); await typeText(saysP, q.says, 'says');
-      await sleep(1200);
-      label.classList.remove('pending'); label.classList.add('appear');
-      await reveal(buttons, 900);
-    })();
+    if (play === 'intro') talk.intro();
     if (play === 'wrong' || play === 'right') (async () => {
       hideAll([replyP, ...after]);
       if (replyP) replyP.replaceChildren();
@@ -527,7 +519,7 @@
     const meters = el('div', { class: 'battle-meters' }, bar('你的命數', S.playerHp, settings.hp.max, 'player', S.log[S.round]?.note), bar(`${N}的執念`, S.yokaiHp, B.yokaiHp, 'yokai'));
     if (!S.result && S.round === 0 && !S.log[0] && hpNote()) // 第一回合還沒出手：命數條下面說明命數為什麼是這樣
       meters.firstChild.append(el('small', { class: 'battle-meter-note hp-why' }, hpNote()));
-    const stand = el('div', { class: 'stand' }, img(pic('full.webp'), { cls: 'full', alt: N, placeholder: `${N}立繪` }));
+    const stand = standPic();
     const layout = el('div', { class: 'battle' }, meters, el('div', { class: 'talk-layout' }, stand, talk));
     let roundP, rageLine, ragePs, hint, bagBox;
     if (S.result) {
@@ -596,8 +588,7 @@
     await sleep(800);
     await reveal([usedP], 1500);                                         // 你拿出了……（敘述，直接出現）
     await reveal([line], 600); speak(); await typeText(lineP, log.reply, log.field); // 妖怪的反應（打字機）
-    await sleep(1600);
-    await sleep(600); // 命數條一直黏在畫面上方，不用再捲過去
+    await sleep(2200);
     layout.classList.add('dimming'); document.body.classList.add('dimmed');   // 血量條變化時，畫面其他地方變暗
     for (const hit of hits) { if (!layout.isConnected) break; await hit(); }
     layout.classList.remove('dimming'); document.body.classList.remove('dimmed');
@@ -614,7 +605,7 @@
     else {
       S.used.push(i);
       const it = bagItem(S.bag[i]);
-      used = `你拿出了「${isTodo(it.name) ? '手上的裝備' : it.name}」。`;
+      used = `你拿出了「${blank(it.name) ? '手上的裝備' : it.name}」。`;
       const dmg = { key: B.keyDamage, useful: B.usefulDamage }[it.kind];
       if (dmg) { S.yokaiHp -= dmg; reply = it.reply; field = { key: 'itemMain.reply', useful: 'itemGood.reply' }[it.kind]; hurt = 'good'; }
       else { S.playerHp -= B.uselessPenalty; reply = Y.battle.uselessReply; field = 'uselessReply'; hurt = 'useless'; }

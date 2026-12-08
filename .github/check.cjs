@@ -5,7 +5,7 @@ const path = require('path');
 const Rules = require('../js/rules.js');
 
 /* ---------- format rules for one yokai json (only this check uses them) ---------- */
-const { norm, isTodo, KEYS, FACTION_ZH, TYPE_ZH } = Rules;
+const { norm, blank, KEYS, FACTION_ZH, TYPE_ZH } = Rules;
 const FACTIONS = ['good', 'neutral', 'bad'];
 const OPTION_TYPES = ['understand', 'amuse', 'offend', 'break-general', 'break-special', 'correct', 'wrong'];
 const ABC = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -18,8 +18,8 @@ const IMAGES_BY = {
 const ZH = Object.fromEntries(Object.entries(KEYS).map(([z, e]) => [e, z]));
 const zhOf = (o, v) => (Object.entries(o).find(([, e]) => e === v) || [v])[0];
 const hasText = v => typeof v === 'string' && v.trim() !== '';
-/* 還沒填：空的、null 或「待補…」（內容改由試算表收集，json 裡沒填的就留空） */
-const isBlank = v => v === null || (typeof v === 'string' && (v.trim() === '' || isTodo(v)));
+/* 還沒填：空的或 null（內容由試算表收集，json 裡沒填的就留空） */
+const isBlank = v => v !== undefined && blank(v);
 
 /* how many fields are still unfilled（「場景」、選項的「妖怪反應」、圖卡的「文化脈絡／補充說明」可以空著，不算） */
 function countUnfilled(v, key = '', inOption = false) {
@@ -62,7 +62,7 @@ function checkYokai(raw, listFaction) {
     if (titles.length > 1) err('「圖卡」裡的「文化脈絡」和「補充說明」只能留一個');
   }
 
-  need(d.name, '名字'); need(d.place, '地點'); need(d.legend, '圖卡 › 傳說'); need(d.grandmaStory, '和阿嬤的故事');
+  need(d.name, '名字'); need(d.place, '地點'); need((d.card || {}).legend, '圖卡 › 傳說'); need(d.grandmaStory, '和阿嬤的故事');
   if (f !== 'neutral') need(d.trace, '阿嬤的痕跡');
   const dlg = Array.isArray(d.dialogue) ? d.dialogue : [];
   const checkQ = (q, i, types, typeNames) => {
@@ -108,7 +108,7 @@ function checkYokai(raw, listFaction) {
   }
 
   const c = d.card || {};
-  if (hasText(c.mbti) && !isTodo(c.mbti) && !/^[EI][NS][TF][JP]$/i.test(c.mbti.trim())) err(`「圖卡 › MBTI」要是四個字母，例如 INFJ，現在是「${c.mbti}」`);
+  if (hasText(c.mbti) && !/^[EI][NS][TF][JP]$/i.test(c.mbti.trim())) err(`「圖卡 › MBTI」要是四個字母，例如 INFJ，現在是「${c.mbti}」`);
 
   return { errors, unfilled: countUnfilled(raw) };
 }

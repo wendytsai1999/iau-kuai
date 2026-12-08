@@ -160,30 +160,8 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
 .narrow { max-width: 40em; margin-left: auto; margin-right: auto; }
 
 
-.wallet {
-  display: flex; align-items: center; justify-content: center; gap: .9rem;
-  font-family: var(--serif); font-size: 1.1rem; margin: 1rem auto 1.6rem;
-}
-.wallet-num { white-space: nowrap; }
-.wallet b { color: var(--gold); font-size: 1.8rem; }
-.wallet-bar {
-  position: relative; width: min(420px, 60vw); height: .75rem;
-  background: #0b090e; border: 1px solid var(--edge); border-radius: 1rem;
-}
-.wallet-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 1rem; transition: width .3s; }
-.wallet-spent { background: #4a3f33; }
-.wallet-left { background: linear-gradient(90deg, #8a7454, var(--gold)); }
-.wallet-tick { position: absolute; top: -.25rem; bottom: -.25rem; width: 1px; background: var(--paper); opacity: .7; }
-.wallet-tick small { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); margin-top: .15rem; font-size: .7rem; color: var(--grey); }
-.shop-shelf { position: relative; margin: 1.5rem 0 2rem; }
+.shop-shelf { margin: 1.5rem 0 2rem; }
 .shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
-.shelf-mask {
-  position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: .7rem;
-  background: #0b090e70; border: 1px solid var(--edge); border-radius: .35rem;
-}
-.shelf-mask p { margin: 0; color: #f2dbb2; font-size: 1.25rem; letter-spacing: .1em; text-shadow: 0 1px .35rem #000, 0 0 .65rem #000; }
-.shelf-mask .inventory { margin: 0; }
-.shop-shelf:has(.shelf-mask) .goods:disabled { opacity: .72; }
 .goods {
   font: inherit; color: var(--paper); background: radial-gradient(ellipse at 50% 35%, #2d2029, #0d0b10 77%); border: 1px solid var(--edge);
   padding: 1rem .6rem; display: flex; flex-direction: column; align-items: center; gap: .3rem; cursor: pointer;
@@ -211,22 +189,11 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
   display: flex; flex-direction: column; align-items: center; justify-content: center; padding: .6rem; gap: .3rem; font: inherit; text-align: center;
 }
 .slot.empty { border-style: dashed; color: var(--grey); }
-/* 「阿嬤的話」：底下是日記紙 share-img/diary-page.webp（跟日記頁同一張；沒放時是米色矩形） */
-.slot.grandma {
-  border-color: #8a7454; padding: .9rem 1.45rem;
-  background: var(--diary-page-img, none) center / contain no-repeat, #e6d8bb;
-  color: #21160d; box-shadow: 0 .3rem .55rem #0008;
-}
-.has-diary-page-img .slot.grandma { background-color: transparent; border-color: transparent; box-shadow: none; filter: drop-shadow(0 .3rem .55rem #0008); }
-.slot small { color: var(--gold); font-family: var(--serif); letter-spacing: .2em; }
 .slot b { font-family: var(--serif); font-weight: 400; font-size: .9rem; line-height: 1.6; }
-.slot.grandma small { color: #4d281b; font-weight: 700; letter-spacing: .12em; }
-.slot.grandma b { font-weight: 700; text-wrap: balance; }
 .slot-pic { width: 64px; height: 64px; }
 .slot-pic.missing { min-height: 0; }
 .slot.pickable { cursor: pointer; transition: transform .2s, border-color .2s; }
 .slot.pickable:hover { transform: translateY(-3px); border-color: var(--red2); }
-.slot.grandma.pickable:hover { border-color: var(--gold); }
 
 
 .battle-meters { width: var(--w); margin: 0 auto 1.5rem; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(.45rem, 2vw, 1.5rem); }

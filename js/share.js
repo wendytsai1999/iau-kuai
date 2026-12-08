@@ -17,18 +17,17 @@ const sampleOf = id => SAMPLES[factionOf[id]] || SAMPLES.good;
 const yokaiImage = (id, file) => `${yokaiDir(id)}img/${file}`;
 const sampleData = {};
 
-/* 還沒填 = 不見、空的、null 或「待補…」。例外：「場景」、選項的「妖怪反應」和圖卡的「文化脈絡」本來就可以空著，空的就是空的；
+/* 還沒填 = 不見、空的或 null。例外：「場景」、選項的「妖怪反應」和圖卡的「文化脈絡」本來就可以空著，空的就是空的；
    「違反第幾條」跟著自己的題目走，不借 */
-const unfilled = v => v === undefined || v === null || v === '' || isTodo(v);
 function fillFromSample(value, sample, key = '', inOption = false) {
   if (key === 'ruleNo') return value;
   const optional = key === 'scene' || key === 'knowledge' || (inOption && key === 'reply');
-  if (optional ? (value === undefined || isTodo(value)) : unfilled(value)) return sample ?? value;
+  if (optional ? value === undefined : blank(value)) return sample ?? value;
   if (Array.isArray(value)) return value.map((item, index) => fillFromSample(item, sample?.[index]));
   if (value && typeof value === 'object' && sample && typeof sample === 'object') {
     // An unfinished answer borrows its reaction and scoring type together.
     const isOption = 'text' in value || 'text' in sample;
-    if (isOption && unfilled(value.text) && typeof sample.text === 'string') return sample;
+    if (isOption && blank(value.text) && typeof sample.text === 'string') return sample;
     return Object.fromEntries([...new Set([...Object.keys(sample), ...Object.keys(value)])]
       .map(k => [k, fillFromSample(value[k], sample[k], k, isOption)]));
   }
@@ -64,13 +63,13 @@ async function loadShared() {
 /* ---------- 日記等共用圖（之後放進 share-img/ 就會自動換上）----------
    規則：靜態圖 → .webp；動畫 → .gif。
    沒放圖之前，畫面用 CSS 畫的矩形代替。放了之後會設 CSS 變數 --名字-img 和 <html> 的 class has-名字-img。
-     share-img/diary.webp         日記本（攤開的書）  → 開場、規則日記、故事複習
-     share-img/diary-flip.gif     日記本翻頁（動畫）  → flipDiary()，播 DIARY_FLIP_MS 毫秒（地圖的規則日記）
-     share-img/diary-torn.gif     破爛日記翻頁（動畫）→ flipDiary(box, 'diary-torn')：開場「你往前翻，發現日記被撕掉了 14 頁」
-     share-img/diary-page.webp    日記紙（單張）      → diaryPage()：撕掉的一頁、解鎖的故事、日記按鈕、結局；背包裡的「阿嬤的話」 */
+     share-img/diary-upright.webp   日記本（攤開的書）  → 開場、規則日記、故事複習（--diary-img）
+     share-img/diary-flip.gif       日記本翻頁（動畫）  → flipDiary()，播 DIARY_FLIP_MS 毫秒（地圖的規則日記）
+     share-img/diary-torn.gif       破爛日記翻頁（動畫）→ flipDiary(box, 'diary-torn')：開場「你往前翻，發現有 14 頁有問題」
+     share-img/diary-page-wide.webp 日記紙（單張）      → diaryPage()：找回的日記頁、阿嬤的話、阿嬤的故事、結局 */
 const SHARE_PICS = {
   diary: 'diary-upright.webp', 'diary-flip': 'diary-flip.gif', 'diary-torn': 'diary-torn.gif',
-  'diary-page': 'diary-page.webp', 'diary-page-wide': 'diary-page-wide.webp'
+  'diary-page-wide': 'diary-page-wide.webp'
 };
 const DIARY_FLIP_MS = 3000; // 翻頁 GIF 播多久，兩個 GIF 都一樣長（12 格 × 0.25 秒）
 const sharePicSize = {}; // GIF 的長寬，翻頁時框照這個比例
@@ -113,12 +112,12 @@ async function flipDiary(box, which = 'diary-flip') {
 }
 
 /* Typewriter: types text into target, one character at a time. Resolves when done.
-   A new call on the same target stops the old one. 待補 text is shown as the 待補 box at once. */
+   A new call on the same target stops the old one. Empty text is shown as the empty box at once. */
 const typingRuns = new WeakMap();
 async function typeText(target, value, field, speed = 45) {
   const run = {}; typingRuns.set(target, run);
   target.replaceChildren();
-  if (value === undefined || value === null || isTodo(value) || reducedMotion()) { target.append(text(value, field)); return; }
+  if (blank(value) || reducedMotion()) { target.append(text(value, field)); return; }
   for (const ch of Array.from(String(value))) {
     if (typingRuns.get(target) !== run) return;
     target.append(ch === '\n' ? el('br') : ch);
@@ -158,11 +157,11 @@ function el(tag, attrs = {}, ...kids) {
   }
   return e;
 }
-const isTodo = v => Rules.isTodo(v);
+const blank = Rules.blank;
 const $ = id => document.getElementById(id);
 
 function text(v, field = '') {
-  if (v === undefined || v === null || v === '' || isTodo(v)) {
+  if (blank(v)) {
     return field ? el('span', { class: 'todo', 'aria-hidden': 'true' }) : document.createTextNode('');
   }
   const f = document.createDocumentFragment();
@@ -170,11 +169,11 @@ function text(v, field = '') {
   return f;
 }
 
-/* 日記的一頁 = 日記紙（diary-page.webp，沒放時是矩形）＋ 上面的半透明白色遮罩寫字 */
+/* 日記的一頁 = 日記紙（diary-page-wide.webp，沒放時是矩形）＋ 上面的半透明白色遮罩寫字 */
 const diaryPage = (...kids) => el('div', { class: 'diary-box diary-page' }, el('div', { class: 'diary-mask' }, ...kids));
 /* 日記類的長文字一句一行：句號、問號、驚嘆號（連同後面的引號）後面換行，標點才不會剛好排成一直列 */
 const sentenceLines = v => String(v).replace(/([。！？]+[」』）]*)(?=[^\n」』）。！？])/g, '$1\n');
-const diaryText = (v, field) => (v === undefined || v === null || v === '' || isTodo(v)) ? text(v, field) : text(sentenceLines(v), field);
+const diaryText = (v, field) => blank(v) ? text(v, field) : text(sentenceLines(v), field);
 /* 頁碼：妖怪頁看 data/list.json 的「page」（沒寫就照由上到下的順序），後面接阿嬤的體悟（最後一頁之後，第 15–17 頁） */
 const pageOf = {}, pageNo = n => n ? el('span', { class: 'page-no' }, `第 ${n} 頁`) : null;
 /* 找回的妖怪日記頁，整頁都是阿嬤寫的：
@@ -215,7 +214,7 @@ function rulesSpread(general, title, specific, heading, mark) {
 }
 /* 被塗抹的那頁：大部分字還看得清楚，零星幾個字被墨暈開（固定是同幾個字，每次看都一樣） */
 function smudge(v) {
-  if (v === undefined || v === null || v === '' || isTodo(v)) return text(v, 'ruleText');
+  if (blank(v)) return text(v, 'ruleText');
   const f = document.createDocumentFragment();
   [...sentenceLines(v)].forEach((c, i) => {
     if (c === '\n') f.append(el('br'));
@@ -231,7 +230,7 @@ function img(path, { cls = '', alt = '', placeholder = alt } = {}) {
     box.classList.add('missing');
     box.replaceChildren(placeholder ? el('span', { class: 'missing-label' }, placeholder) : '');
   };
-  if (!path || isTodo(path)) { missing(); return box; }
+  if (blank(path)) { missing(); return box; }
   const i = el('img', { src: path, alt, loading: 'lazy' });
   i.addEventListener('error', () => {
     const fallback = sampleImage(path);
@@ -376,7 +375,7 @@ async function openCards(shared) {
 const MORE_AT = 90;
 function drawCard(d, id) {
   const c = d.card || {};
-  const q = v => (v === undefined || v === null || v === '' || isTodo(v)) ? el('span', { class: 'unknown' }, '？') : text(v);
+  const q = v => blank(v) ? el('span', { class: 'unknown' }, '？') : text(v);
   const front = el('div', { class: 'face front' },
     el('div', { class: 'card-head' }, el('span', { class: 'mbti' }, q(c.mbti))),
     img(`${yokaiDir(id)}img/q.webp`, { cls: 'card-pic', alt: d.name, placeholder: '圖卡插圖' }),
@@ -385,7 +384,7 @@ function drawCard(d, id) {
     el('p', { class: 'flip-hint' }, '點一下翻到背面'));
   const section = (title, v) => {
     const p = el('p', {}, q(v));
-    if (typeof v !== 'string' || isTodo(v) || v.length <= MORE_AT) return [el('h4', {}, title), p];
+    if (typeof v !== 'string' || v.length <= MORE_AT) return [el('h4', {}, title), p];
     p.classList.add('clamped');
     const more = el('button', { class: 'read-more', 'aria-expanded': 'false' }, '閱讀更多');
     more.addEventListener('click', e => {
@@ -398,32 +397,37 @@ function drawCard(d, id) {
   };
   const back = el('div', { class: 'face back' },
     el('h3', {}, d.name),
-    ...section('傳說', d.legend),
-    ...(isTodo(c.knowledge) || !c.knowledge ? [] : section(c.knowledgeTitle || '文化脈絡', c.knowledge)), // 可空：沒寫就不顯示；標題是「文化脈絡」或「補充說明」
+    ...section('傳說', c.legend),
+    ...(blank(c.knowledge) ? [] : section(c.knowledgeTitle || '文化脈絡', c.knowledge)), // 可空：沒寫就不顯示；標題是「文化脈絡」或「補充說明」
     ...section('出處', c.source));
   const card = el('div', { class: 'card', tabindex: 0 }, el('div', { class: 'card-body' }, front, back));
   card.addEventListener('click', () => card.classList.toggle('flipped'));
   return card;
 }
 
-/* Diary popup: show only stories and pages the player can read. */
-async function openDiary(shared) {
-  const { grandma, list } = shared;
-  const p = getProgress(), coins = p.captured.length;
+/* 收服的妖怪們的日記頁（讀不到的略過） */
+const capturedPages = async list => (await Promise.all(list.filter(y => getProgress().captured.includes(y.id))
+  .map(y => loadPlayableYokai(y.id).catch(() => null)))).filter(Boolean);
+/* 日記左右對開（日記彈窗、結局共用）：左邊阿嬤的體悟（銅錢夠了才看得到），右邊收服的妖怪們（照頁碼排）。
+   還有沒開放的阿嬤故事：最後一張的下面放一行小字，告訴玩家還沒看完。
+   emptyRight = 右邊沒有妖怪時的字；plainNote = 左邊「還翻不開」那行不加框（結局） */
+function diarySpread(grandma, coins, pages, { emptyRight = '', plainNote = false } = {}) {
   const stories = grandma.stories.filter(s => coins >= s.coins);
-  const pages = (await Promise.all(list.filter(y => p.captured.includes(y.id)).map(async y => {
-    try { return await loadPlayableYokai(y.id); } catch { return null; }
-  }))).filter(Boolean);
+  const left = el('div', {}, el('h3', {}, '阿嬤的體悟')), right = el('div', {}, el('h3', {}, '阿嬤和妖怪們'));
+  if (!stories.length) left.append(el('p', { class: plainNote ? null : 'empty-note' }, text(grandma.ending.notEnough)));
+  stories.forEach(s => left.append(grandmaPage(grandma, s)));
+  const hint = stories.at(-1)?.hint;
+  if (hint && stories.length < grandma.stories.length) left.append(el('p', { class: 'diary-hint' }, text(hint)));
+  if (!pages.length && emptyRight) right.append(el('p', { class: 'empty-note' }, emptyRight));
+  [...pages].sort((a, b) => (pageOf[a.id] || 0) - (pageOf[b.id] || 0)).forEach(d => right.append(yokaiPage(d, el('h4', {}, d.name))));
+  return el('div', { class: 'diary-spread' }, left, right);
+}
+
+/* Diary popup: show only stories and pages the player can read. */
+async function openDiary({ grandma, list }) {
+  const coins = getProgress().captured.length, pages = await capturedPages(list);
   const body = el('div', { class: 'diary-pop' }, el('h2', {}, '阿嬤的日記'));
-  if (!stories.length && !pages.length) body.append(el('p', { class: 'empty-note' }, '日記裡還沒有找回的內容。'));
-  else { // 左右對開：左邊阿嬤、右邊妖怪們
-    const left = el('div', {}, el('h3', {}, '阿嬤的體悟')), right = el('div', {}, el('h3', {}, '阿嬤和妖怪們'));
-    stories.forEach(s => left.append(grandmaPage(grandma, s)));
-    const hint = stories.at(-1)?.hint; // 還有沒開放的阿嬤故事：最後一張的下面放一行小字，告訴玩家還沒看完
-    if (hint && stories.length < grandma.stories.length) left.append(el('p', { class: 'diary-hint' }, text(hint)));
-    if (!stories.length) left.append(el('p', { class: 'empty-note' }, text(grandma.ending.notEnough)));
-    pages.sort((a, b) => (pageOf[a.id] || 0) - (pageOf[b.id] || 0)).forEach(d => right.append(yokaiPage(d, el('h4', {}, d.name)))); // 照頁碼排
-    body.append(el('div', { class: 'diary-spread' }, left, right));
-  }
+  const anyStory = grandma.stories.some(s => coins >= s.coins);
+  body.append(!anyStory && !pages.length ? el('p', { class: 'empty-note' }, '日記裡還沒有找回的內容。') : diarySpread(grandma, coins, pages));
   return popup(body, { button: '闔上日記' });
 }

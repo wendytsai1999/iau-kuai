@@ -3,9 +3,9 @@
 (async function () {
   topBar();
   $('step-pick').classList.add('unroll-wait'); // 資料讀好、卷軸動畫開始前先藏著，免得地圖先整張閃出來
-  const showError_ = e => { $('step-pick').classList.remove('unroll-wait'); return showError(e); };
+  const failMap = e => { $('step-pick').classList.remove('unroll-wait'); return showError(e); };
   let shared;
-  try { shared = await loadShared(); } catch (e) { return showError_(e); }
+  try { shared = await loadShared(); } catch (e) { return failMap(e); }
   const { settings, list } = shared;
   const progress = getProgress();
   if (progress.captured.length >= settings.endAfter) $('end-btn').classList.remove('hidden');
@@ -14,7 +14,7 @@
      loadPlayableYokai 一定會給資料（沒填的借同陣營示範的），所以地圖上每個點都點得動。 */
   let yokai;
   try { yokai = await Promise.all(list.map(async y => ({ ...y, data: await loadPlayableYokai(y.id) }))); }
-  catch (e) { return showError_(e); }
+  catch (e) { return failMap(e); }
   const caught = y => progress.captured.includes(y.id);
 
   /* Use the illustrated map when available. 銅錢用 share-img/coin-front.webp / coin-back.webp。 */
@@ -50,7 +50,6 @@
     }
     svg && svg.append(g);
   });
-
 
   let trip = null;
   function start(y) {

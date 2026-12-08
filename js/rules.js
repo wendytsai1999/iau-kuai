@@ -12,7 +12,7 @@
   };
   /* 好妖、中立：段落 → 1 題（對／錯）；壞妖：專屬規則 → 3 題 → 故事複習 → 決戰 */
   const FACTION_ZH = { '好妖': 'good', '中立': 'neutral', '壞妖': 'bad' };
-  const TYPE_ZH = { '理解': 'understand', '逗樂': 'amuse', '冒犯': 'offend', '違反通則': 'break-general', '違反專屬規則': 'break-special', '對': 'correct', '錯': 'wrong', '答對': 'correct', '答錯': 'wrong' }; // 答對／答錯是舊寫法，也讀得懂
+  const TYPE_ZH = { '理解': 'understand', '逗樂': 'amuse', '冒犯': 'offend', '違反通則': 'break-general', '違反專屬規則': 'break-special', '對': 'correct', '錯': 'wrong' };
 
   function convert(v) {
     if (Array.isArray(v)) return v.map(convert);
@@ -24,9 +24,8 @@
     if (!raw || typeof raw !== 'object') return raw;
     const d = convert(raw);
     if (FACTION_ZH[d.faction]) d.faction = FACTION_ZH[d.faction];
-    /* 圖卡：傳說放在「圖卡」裡（舊檔放最上層也讀得懂）；第二段可以叫「文化脈絡」或「補充說明」，標題跟著顯示 */
+    /* 圖卡第二段可以叫「文化脈絡」或「補充說明」，標題跟著顯示 */
     if (d.card && typeof d.card === 'object') {
-      if (d.card.legend !== undefined) d.legend = d.card.legend;
       if (d.card['補充說明'] !== undefined && d.card.knowledge === undefined) { d.card.knowledge = d.card['補充說明']; d.card.knowledgeTitle = '補充說明'; }
       else d.card.knowledgeTitle = '文化脈絡';
     }
@@ -34,8 +33,8 @@
     return d;
   }
 
-  /* old placeholder text in a field = not written yet */
-  const isTodo = v => typeof v === 'string' && v.trim().startsWith('待補');
+  /* 還沒填 = 沒有這欄、null 或空白 */
+  const blank = v => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
 
   /* Parse JSON; on failure return a Chinese message with the line number */
   function parseJSON(text) {
@@ -53,7 +52,7 @@
     }
   }
 
-  const api = { parseJSON, norm, isTodo, KEYS, FACTION_ZH, TYPE_ZH };
+  const api = { parseJSON, norm, blank, KEYS, FACTION_ZH, TYPE_ZH };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Rules = api;
 })(typeof window !== 'undefined' ? window : globalThis);
