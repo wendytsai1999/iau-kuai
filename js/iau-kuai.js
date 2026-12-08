@@ -213,11 +213,11 @@
         m.gauge.classList.add('hit');
         await sleep(700);
         set();                               // 條往上／往下跑
-        await sleep(1800);
+        await sleep(1300);
         m.gauge.classList.remove('hit');
         await sleep(700);
       }
-      if (note) await sleep(3000);           // 小字和條一起多留一下
+      if (note) await sleep(1200);           // 小字和條一起多留一下
       if (keep) return;
       bar.classList.remove('spotlight');     // 縮回去
       noteP.classList.add('hidden');
@@ -646,7 +646,7 @@
       el('h2', {}, `找回的日記頁：${N}`),
       el('div', { class: 'capture-cols' }, drawCard(Y, id),
         el('div', {},
-          yokaiPage(Y, null),
+          yokaiPage(Y, el('h4', {}, '阿嬤和妖怪們')),
           el('p', { class: 'got-coin' }, el('span', { class: 'coin big' }), `${N}交出了阿嬤留下的銅錢。你已經收回 ${coins} 枚。`),
           el('a', { class: 'btn primary back-hunt', href: 'map.html' }, '回到地圖繼續尋妖')))));
     /* 收服的當下：彈窗左右對開，左邊圖卡、右邊這隻妖怪和阿嬤的故事；關掉後，湊滿 3／6／14 枚就接著跳阿嬤的故事 */
@@ -655,7 +655,7 @@
       await popup(el('div', { class: 'capture-pop' },
         el('h2', {}, `找回的日記頁：${N}`),
         el('div', { class: 'capture-spread' }, drawCard(Y, id),
-          yokaiPage(Y, null))), { button: '收進卡冊' });
+          yokaiPage(Y, el('h4', {}, '阿嬤和妖怪們')))), { button: '收起來' });
     }
     for (const s of unlocked)
       await popup(grandmaPage(grandma, s), { button: '闔上日記' });

@@ -127,7 +127,7 @@ body:has(#opening:not(.hidden)) .topbar .logo { visibility: hidden; }
 /* 開場：阿嬤的照片停在日記旁邊（左上），地圖掉出來時淡掉 */
 .grandma-photo.opening-photo {
   position: absolute; z-index: 2; margin: 0; top: clamp(4.5rem, 12vh, 8rem); left: clamp(.8rem, 6vw, 6rem);
-  width: clamp(7rem, 13vw, 12rem); transform: rotate(-6deg); transition: opacity .8s;
+  width: min(clamp(7rem, 13vw, 12rem), 24vh); transform: rotate(-6deg); transition: opacity .8s; /* 矮的視窗也不會壓到下面的旁白框 */
 }
 /* 停在日記旁邊：大部分時間不動，每隔幾秒抖一下 */
 .grandma-photo.opening-photo.settled { animation: photo-twitch 5.5s infinite; }

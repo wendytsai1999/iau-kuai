@@ -168,7 +168,18 @@ html:not(.has-diary-flip-img) .flipping::after {
 .diary-page .diary-mask { padding: 1.2rem 1.4rem; line-height: 1.9; }
 .diary-page h3, .diary-page h4 { margin: 0 0 .4rem; color: var(--red); font-family: var(--serif); letter-spacing: .15em; }
 .diary-page p { margin: 0; }
-.diary-page p + p { margin-top: .8em; } /* 找回的日記頁：阿嬤的故事和原本塗抹的那段之間空一點 */
+.diary-page p + p { margin-top: .8em; }
+/* 頁碼：右上角小字 */
+.diary-page .diary-mask { position: relative; }
+.diary-page .page-no { position: absolute; top: .5rem; right: .8rem; font-size: .72em; letter-spacing: .12em; opacity: .6; }
+/* 找回的妖怪頁：上面是原本就看得到的舊紙（深、留著淡墨漬），下面是這次找回的新紙（亮） */
+.diary-page .page-old, .diary-page .page-new { padding: .6em .8em; border-radius: .25rem; }
+.diary-page .page-old {
+  position: relative; background: #8a6a4440; box-shadow: inset 0 0 1.4em #5a3f2633;
+  background-image: radial-gradient(ellipse 18% 30% at 12% 30%, #3b2a1a26, transparent 70%), radial-gradient(ellipse 22% 26% at 86% 70%, #3b2a1a22, transparent 72%);
+}
+.diary-page .page-new { background: #ffffff59; }
+.diary-page .page-old + .page-new { margin-top: .7em; }
 .popup:has(> .diary-page) { background: transparent; box-shadow: none; border: 0; padding: .4rem; }
 .popup > .diary-page { margin: 0; }
 

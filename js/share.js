@@ -40,17 +40,18 @@ function fillFromSample(value, sample, key = '', inOption = false) {
 async function loadPlayableYokai(id) {
   const info = (await loadList()).find(y => y.id === id) || {};
   const sampleId = sampleOf(id);
-  if (id === sampleId) return { ...await (sampleData[id] ??= loadYokai(id)), faction: factionOf[id] };
+  if (id === sampleId) return { ...await (sampleData[id] ??= loadYokai(id)), id, faction: factionOf[id] };
   const sample = await loadPlayableYokai(sampleId);
   let own;
   try { own = await loadYokai(id); }
   catch (e) { console.error(`${id}.json 讀不到，先整份借用 ${sampleId} 的資料：`, e); own = {}; }
   const d = fillFromSample(own, sample);
-  return { ...d, name: own.name || info.name || id, place: own.place || info.place || '', faction: factionOf[id] || sample.faction };
+  return { ...d, id, name: own.name || info.name || id, place: own.place || info.place || '', faction: factionOf[id] || sample.faction };
 }
 
 let listData;
 const loadList = () => listData ??= loadJSON('data/list.json').then(l => {
+  l.yokai.forEach((y, i) => { pageOf[y.id] = i + 1; });
   const shown = l.yokai.filter(y => y.show !== false);
   shown.forEach(y => { factionOf[y.id] = Rules.FACTION_ZH[y.faction] || y.faction; });
   return shown;
@@ -91,7 +92,7 @@ Object.entries(SHARE_PICS).forEach(([name, file]) => {
 /* 右下「加快」開關：打開時所有等待、打字機、翻頁都變成 1/4 的時間（記在瀏覽器裡，下次還是開著） */
 const FAST_KEY = 'iaukuai-fast';
 const isFast = () => localStorage.getItem(FAST_KEY) === '1';
-const pace = ms => isFast() ? ms / 4 : ms;
+const pace = ms => isFast() ? ms / 4 : ms * .85; // 普通速度也比原本寫的時間快一點
 document.documentElement.classList.toggle('fast', isFast());
 const sleep = ms => new Promise(r => setTimeout(r, pace(ms)));
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -171,9 +172,14 @@ function text(v, field = '') {
 
 /* 日記的一頁 = 日記紙（diary-page.webp，沒放時是矩形）＋ 上面的半透明白色遮罩寫字 */
 const diaryPage = (...kids) => el('div', { class: 'diary-box diary-page' }, el('div', { class: 'diary-mask' }, ...kids));
-/* 找回的妖怪日記頁：「和阿嬤的故事」；好妖、中立再接上原本塗抹過的那段（規則段落），兩段合起來才是完整的一頁 */
-const yokaiPage = (d, heading) => diaryPage(heading, el('p', {}, text(d.grandmaStory, 'grandmaStory')),
-  d.faction !== 'bad' && d.ruleText ? el('p', {}, text(d.ruleText)) : null);
+/* 頁碼：第 1–14 頁是 data/list.json 由上到下的妖怪，後面接阿嬤的體悟（第 15–17 頁） */
+const pageOf = {}, pageNo = n => n ? el('span', { class: 'page-no' }, `第 ${n} 頁`) : null;
+/* 找回的妖怪日記頁，整頁都是阿嬤寫的：
+   好妖、中立 = 上面是原本塗抹過、一直看得到的那段（規則段落，紙色深、留著淡淡墨漬）＋ 下面是這次找回的「和阿嬤的故事」（紙色亮）；
+   壞妖整頁被撕掉，整頁都是找回的 */
+const yokaiPage = (d, heading) => diaryPage(pageNo(pageOf[d.id]), heading,
+  d.faction !== 'bad' && d.ruleText ? el('div', { class: 'page-old' }, el('p', {}, text(d.ruleText))) : null,
+  el('div', { class: 'page-new' }, el('p', {}, text(d.grandmaStory, 'grandmaStory'))));
 
 /* 阿嬤的照片：夾在最後那封信的最上面（收回全部銅錢才有）。
    share-img/grandma-photo.webp 還沒畫好之前，先是一個空的相框。 */
@@ -187,7 +193,7 @@ function grandmaPhoto() {
 }
 /* 阿嬤故事的一頁；最後一封信夾著照片 */
 function grandmaPage(grandma, s) {
-  const page = diaryPage(el('h4', {}, s.title), el('p', {}, text(s.text)));
+  const page = diaryPage(pageNo(grandma.stories.indexOf(s) + 1 + (Object.keys(pageOf).length || 14)), el('h4', {}, s.title), el('p', {}, text(s.text)));
   if (s === grandma.stories.at(-1)) page.firstChild.prepend(grandmaPhoto());
   return page;
 }
@@ -408,7 +414,7 @@ async function openDiary(shared) {
   const body = el('div', { class: 'diary-pop' }, el('h2', {}, '阿嬤的日記'));
   if (!stories.length && !pages.length) body.append(el('p', { class: 'empty-note' }, '日記裡還沒有找回的內容。'));
   else { // 左右對開：左邊阿嬤、右邊妖怪們
-    const left = el('div', {}, el('h3', {}, '阿嬤')), right = el('div', {}, el('h3', {}, '妖怪們'));
+    const left = el('div', {}, el('h3', {}, '阿嬤的體悟')), right = el('div', {}, el('h3', {}, '阿嬤和妖怪們'));
     stories.forEach(s => left.append(grandmaPage(grandma, s)));
     const hint = stories.at(-1)?.hint; // 還有沒開放的阿嬤故事：最後一張的下面放一行小字，告訴玩家還沒看完
     if (hint && stories.length < grandma.stories.length) left.append(el('p', { class: 'diary-hint' }, text(hint)));

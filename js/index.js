@@ -61,8 +61,12 @@
     await sleep(700);
     openingPhoto.style.opacity = '';
     const r = openingPhoto.getBoundingClientRect();
-    const k = Math.min(3.2, innerHeight * .62 / r.height, innerWidth * .7 / r.width);
-    const center = `translate(${innerWidth / 2 - (r.left + r.width / 2)}px, ${innerHeight / 2 - (r.top + r.height / 2)}px) scale(${k}) rotate(0deg)`;
+    /* 放大時只用工具列和下面旁白框之間的空間，不要壓到文字框 */
+    const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom || 0;
+    const bottom = document.querySelector('.story-panel')?.getBoundingClientRect().top || innerHeight;
+    const room = Math.max(bottom - top - 32, r.height);
+    const k = Math.max(1, Math.min(3.2, room / r.height, innerWidth * .7 / r.width));
+    const center = `translate(${innerWidth / 2 - (r.left + r.width / 2)}px, ${(top + bottom) / 2 - (r.top + r.height / 2)}px) scale(${k}) rotate(0deg)`;
     const home = 'translate(0, 0) scale(1) rotate(-6deg)';
     await openingPhoto.animate([
       { transform: center.replace('rotate(0deg)', 'rotate(0deg) translateY(1.5rem)'), opacity: 0 },
@@ -101,8 +105,8 @@
     const coins = getProgress().captured.length;
     const box = $('ending-body'); box.replaceChildren(el('p', {}, `你收回了 ${coins} 枚銅錢。`));
     /* 左右對開：左邊阿嬤自己的故事，右邊收服的妖怪們 */
-    const left = el('div', {}, el('h3', {}, '阿嬤'));
-    const right = el('div', {}, el('h3', {}, '妖怪們'));
+    const left = el('div', {}, el('h3', {}, '阿嬤的體悟'));
+    const right = el('div', {}, el('h3', {}, '阿嬤和妖怪們'));
     box.append(el('div', { class: 'diary-spread' }, left, right));
     const open = grandma.stories.filter(s => coins >= s.coins);
     if (!open.length) left.append(el('p', {}, text(grandma.ending.notEnough)));
