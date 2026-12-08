@@ -10,9 +10,12 @@ async function loadJSON(path) {
 }
 const yokaiDir = id => `iau-kuai/${id}/`;
 const loadYokai = async id => Rules.norm(await loadJSON(`${yokaiDir(id)}${id}.json`));
-const SAMPLE_YOKAI = 'lintoujie';
+/* 每個陣營有一隻寫好的示範：其他同陣營的妖怪還沒填的欄位、還沒放的圖，都先借它的 */
+const SAMPLES = { good: 'lintoujie', neutral: 'hongyi-xiaonuhai', bad: 'yushan-xiaofeixia' };
+const factionOf = {}; // 妖怪 id → good / neutral / bad（data/list.json 的「faction」，讀進 list 時填好）
+const sampleOf = id => SAMPLES[factionOf[id]] || SAMPLES.good;
 const yokaiImage = (id, file) => `${yokaiDir(id)}img/${file}`;
-let sampleData;
+const sampleData = {};
 
 /* 還沒填 = 不見、空的、null 或「待補…」。例外：「場景」、選項的「妖怪反應」和圖卡的「文化脈絡」本來就可以空著，空的就是空的；
    「違反第幾條」跟著自己的題目走，不借 */
@@ -32,21 +35,26 @@ function fillFromSample(value, sample, key = '', inOption = false) {
   return value;
 }
 
-/* 每隻妖怪一定玩得到：自己的 json 沒寫的欄位借林投姐的；整份讀不到（格式寫錯等）就整份借，
-   名字和地點用 data/list.json 的。格式錯誤會在主控台和資料檢查（.github/check.cjs）報出來。 */
+/* 每隻妖怪一定玩得到：自己的 json 沒寫的欄位借同陣營示範的；整份讀不到（格式寫錯等）就整份借，
+   名字和地點用 data/list.json 的。陣營以 data/list.json 為準。 */
 async function loadPlayableYokai(id) {
-  if (id === SAMPLE_YOKAI) return sampleData ??= loadYokai(id);
-  const sample = await loadPlayableYokai(SAMPLE_YOKAI);
+  const info = (await loadList()).find(y => y.id === id) || {};
+  const sampleId = sampleOf(id);
+  if (id === sampleId) return { ...await (sampleData[id] ??= loadYokai(id)), faction: factionOf[id] };
+  const sample = await loadPlayableYokai(sampleId);
   let own;
   try { own = await loadYokai(id); }
-  catch (e) { console.error(`${id}.json 讀不到，先整份借用 ${SAMPLE_YOKAI} 的資料：`, e); own = {}; }
-  const info = (await loadList()).find(y => y.id === id) || {};
+  catch (e) { console.error(`${id}.json 讀不到，先整份借用 ${sampleId} 的資料：`, e); own = {}; }
   const d = fillFromSample(own, sample);
-  return { ...d, name: own.name || info.name || id, place: own.place || info.place || '', faction: own.faction || sample.faction };
+  return { ...d, name: own.name || info.name || id, place: own.place || info.place || '', faction: factionOf[id] || sample.faction };
 }
 
 let listData;
-const loadList = () => listData ??= loadJSON('data/list.json').then(l => l.yokai.filter(y => y.show !== false));
+const loadList = () => listData ??= loadJSON('data/list.json').then(l => {
+  const shown = l.yokai.filter(y => y.show !== false);
+  shown.forEach(y => { factionOf[y.id] = Rules.FACTION_ZH[y.faction] || y.faction; });
+  return shown;
+});
 async function loadShared() {
   const [settings, grandma, list] = await Promise.all([loadJSON('data/settings.json'), loadJSON('data/grandma.json'), loadList()]);
   return { settings, grandma, list };
@@ -80,7 +88,12 @@ Object.entries(SHARE_PICS).forEach(([name, file]) => {
     probe.src = src;
   });
 });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* 右下「加快」開關：打開時所有等待、打字機、翻頁都變成 1/4 的時間（記在瀏覽器裡，下次還是開著） */
+const FAST_KEY = 'iaukuai-fast';
+const isFast = () => localStorage.getItem(FAST_KEY) === '1';
+const pace = ms => isFast() ? ms / 4 : ms;
+document.documentElement.classList.toggle('fast', isFast());
+const sleep = ms => new Promise(r => setTimeout(r, pace(ms)));
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Play a page-turning GIF on a diary box (.diary-sheet or .rules-book).
@@ -185,7 +198,8 @@ function rulesSpread(general, title, specific, heading, mark) {
       heading ? el('h2', {}, heading) : null,
       el('h3', {}, '通則'), list('general', general, '')),
     el('section', { class: 'rules-page diary-mask' },
-      el('h3', {}, title), list('special', specific, 'rules')));
+      el('h3', {}, title), Array.isArray(specific) ? list('special', specific, 'rules') // 壞妖：專屬規則（條列）
+        : el('p', { class: 'rule-text' }, text(specific, 'ruleText'))));             // 好妖、中立：規則段落（一段話）
 }
 
 function img(path, { cls = '', alt = '', placeholder = alt } = {}) {
@@ -207,14 +221,23 @@ function img(path, { cls = '', alt = '', placeholder = alt } = {}) {
 
 function sampleImage(path) {
   const match = /^iau-kuai\/([^/]+)\/img\/([^/]+\.webp)$/.exec(path);
-  return match && match[1] !== SAMPLE_YOKAI ? yokaiImage(SAMPLE_YOKAI, match[2]) : null;
+  return match && match[1] !== sampleOf(match[1]) ? yokaiImage(sampleOf(match[1]), match[2]) : null;
 }
 
-/* Popup */
+/* Popup：右上有叉叉（捲到哪都看得到），效果跟最下面的按鈕一樣；Esc 也可以關 */
 function popup(content, { button = '知道了' } = {}) {
   return new Promise(done => {
-    const close = () => { mask.classList.remove('show'); setTimeout(() => mask.remove(), 250); done(); };
-    const mask = el('div', { class: 'mask' }, el('div', { class: 'popup', role: 'dialog' }, content, el('button', { class: 'btn primary', onclick: close }, button)));
+    let closed = false;
+    const close = () => {
+      if (closed) return; closed = true;
+      document.removeEventListener('keydown', onKey);
+      mask.classList.remove('show'); setTimeout(() => mask.remove(), 250); done();
+    };
+    const onKey = e => { if (e.key === 'Escape' && mask === [...document.querySelectorAll('.mask')].at(-1)) close(); };
+    const mask = el('div', { class: 'mask' }, el('div', { class: 'popup', role: 'dialog' },
+      el('button', { class: 'popup-x', 'aria-label': '關閉', onclick: close }, '✕'),
+      content, el('button', { class: 'btn primary popup-ok', onclick: close }, button)));
+    document.addEventListener('keydown', onKey);
     document.body.append(mask);
     requestAnimationFrame(() => mask.classList.add('show'));
   });
@@ -247,8 +270,24 @@ async function clearRecord() {
   if (ok) { resetAll(); location.href = 'index.html'; }
 }
 
-/* Shared game controls. Levels provide a separate return button. */
-function topBar({ inLevel = false, onLeave = null } = {}) {
+/* 右下角：「加快」滑動開關＋「地圖頁」按鈕（map: 按下去要做的事；null = 不放這顆，例如地圖頁本身） */
+function cornerButtons(map) {
+  const fast = el('button', { class: 'btn small corner-switch', role: 'switch', 'aria-checked': String(isFast()) },
+    '加快', el('span', { class: 'sound-switch', 'aria-hidden': 'true' }));
+  fast.addEventListener('click', () => {
+    const on = !isFast();
+    localStorage.setItem(FAST_KEY, on ? '1' : '0');
+    fast.setAttribute('aria-checked', String(on));
+    document.documentElement.classList.toggle('fast', on);
+  });
+  const box = el('div', { class: 'corner', id: 'corner' }, fast,
+    map ? el('button', { class: 'btn small return-map', onclick: map }, el('span', { 'aria-hidden': 'true' }, '‹'), '地圖頁') : null);
+  document.body.append(box);
+  return box;
+}
+
+/* Shared game controls. map = 右下「地圖頁」按鈕按下去要做的事（關卡裡會先問；開場直接去地圖） */
+function topBar({ inLevel = false, onLeave = null, map = null } = {}) {
   const p = getProgress();
   let shared = null;
   const need = async () => shared || (shared = await loadShared());
@@ -260,8 +299,7 @@ function topBar({ inLevel = false, onLeave = null } = {}) {
       el('span', { class: 'tool coins', title: '收回的銅錢' }, el('span', { class: 'coin', 'aria-hidden': 'true' }), el('span', { id: 'coin-count' }, `${p.captured.length}/14`)),
       soundButton(),
       el('button', { class: 'tool', onclick: clearRecord }, '清除紀錄'))));
-  if (inLevel) document.body.append(el('button', { class: 'btn small return-map', onclick: onLeave },
-    el('span', { 'aria-hidden': 'true' }, '‹'), '回地圖'));
+  cornerButtons(inLevel ? onLeave : map);
 }
 
 /* Sound files live in share-sound/. Any file that isn't there is simply skipped.
@@ -299,7 +337,7 @@ async function openCards(shared) {
     const got = p.captured.includes(y.id);
     grid.append(got
       ? el('button', { class: 'card-slot', onclick: async () => {
-          try { const d = await loadPlayableYokai(y.id); popup(el('div', { class: 'card-pop' }, drawCard(d, y.id, shared.settings)), { button: '收起來' }); } catch (e) { popup(el('p', {}, e.message)); }
+          try { const d = await loadPlayableYokai(y.id); popup(el('div', { class: 'card-pop' }, drawCard(d, y.id)), { button: '收起來' }); } catch (e) { popup(el('p', {}, e.message)); }
         } }, img(`${yokaiDir(y.id)}img/q.webp`, { cls: 'slot-q', placeholder: '圖卡' }), el('b', {}, y.name))
       : el('div', { class: 'card-slot locked', 'aria-hidden': 'true' }));
   }
@@ -307,43 +345,39 @@ async function openCards(shared) {
     grid), { button: '關閉' });
 }
 
-/* Yokai card (capture screen + card page). Click to flip. */
-function drawCard(d, id, settings) {
+/* Yokai card (capture screen + card page). Click to flip.
+   背面每一段太長（超過 MORE_AT 個字）就先只露出幾行，下面一顆「閱讀更多」，按了在背面展開（不會翻面） */
+const MORE_AT = 90;
+function drawCard(d, id) {
   const c = d.card || {};
   const q = v => (v === undefined || v === null || v === '' || isTodo(v)) ? el('span', { class: 'unknown' }, '？') : text(v);
   const front = el('div', { class: 'face front' },
-    el('div', { class: 'card-head' }, el('span', { class: 'rarity' }, q(c.rarity)), el('span', { class: 'mbti' }, q(c.mbti))),
+    el('div', { class: 'card-head' }, el('span', { class: 'mbti' }, q(c.mbti))),
     img(`${yokaiDir(id)}img/q.webp`, { cls: 'card-pic', alt: d.name, placeholder: '圖卡插圖' }),
     el('h3', { class: 'card-name' }, d.name),
     el('p', { class: 'card-place' }, d.place), // 圖卡不寫好妖／中立／壞妖
-    radar(Object.entries(settings.stats).map(([k, label]) => [label, (c.stats || {})[k]])),
     el('p', { class: 'flip-hint' }, '點一下翻到背面'));
+  const section = (title, v) => {
+    const p = el('p', {}, q(v));
+    if (typeof v !== 'string' || isTodo(v) || v.length <= MORE_AT) return [el('h4', {}, title), p];
+    p.classList.add('clamped');
+    const more = el('button', { class: 'read-more', 'aria-expanded': 'false' }, '閱讀更多');
+    more.addEventListener('click', e => {
+      e.stopPropagation(); // 不要翻面
+      const open = p.classList.toggle('clamped') === false;
+      more.textContent = open ? '收起' : '閱讀更多';
+      more.setAttribute('aria-expanded', String(open));
+    });
+    return [el('h4', {}, title), p, more];
+  };
   const back = el('div', { class: 'face back' },
     el('h3', {}, d.name),
-    el('h4', {}, '傳說'), el('p', {}, q(d.legend)),
-    ...(isTodo(c.knowledge) || !c.knowledge ? [] : [el('h4', {}, '文化脈絡'), el('p', {}, text(c.knowledge))]), // 可空：沒寫就不顯示
-    el('h4', {}, '出處'), el('p', {}, q(c.source)));
+    ...section('傳說', d.legend),
+    ...(isTodo(c.knowledge) || !c.knowledge ? [] : section('文化脈絡', c.knowledge)), // 可空：沒寫就不顯示
+    ...section('出處', c.source));
   const card = el('div', { class: 'card', tabindex: 0 }, el('div', { class: 'card-body' }, front, back));
   card.addEventListener('click', () => card.classList.toggle('flipped'));
   return card;
-}
-
-function radar(pairs) {
-  const NS = 'http://www.w3.org/2000/svg', n = pairs.length, R = 38, cx = 60, cy = 52;
-  const s = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
-  const pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
-  const svg = s('svg', { viewBox: '0 0 120 108', class: 'radar' });
-  [1, .66, .33].forEach(f => svg.append(s('polygon', { points: pairs.map((_, i) => pt(i, R * f).join(',')).join(' '), class: 'grid' })));
-  let todo = 0;
-  const vals = pairs.map(([, v]) => typeof v === 'number' ? Math.max(0, Math.min(100, v)) : (todo++, 0));
-  if (todo < n) svg.append(s('polygon', { points: vals.map((v, i) => pt(i, R * v / 100).join(',')).join(' '), class: 'value' }));
-  pairs.forEach(([label, v], i) => {
-    const [x, y] = pt(i, R + 9);
-    const t = s('text', { x, y: y + 2, 'text-anchor': 'middle', class: typeof v === 'number' ? '' : 'q' });
-    t.textContent = label.replace('值', '') + (typeof v === 'number' ? ` ${v}` : ' ？');
-    svg.append(t);
-  });
-  return el('div', { class: 'radar-box' }, svg);
 }
 
 /* Diary popup: show only stories and pages the player can read. */

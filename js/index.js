@@ -1,6 +1,6 @@
 /* index.js — opening (grandma's room) and ending (#ending) */
 (async function () {
-  topBar();
+  topBar({ map: () => { location.href = 'map.html'; } }); // 右下「地圖頁」：重新進來的人不用再看一次開場
   let shared;
   try { shared = await loadShared(); } catch (e) { return showError(e); }
   const { grandma } = shared;
@@ -27,7 +27,7 @@
     await sleep(reducedMotion() ? 0 : ms);
   };
   const beats = [
-    o.player ? { action: '繼續', play: () => say(o.player) } : null,
+    o.player ? { action: '繼續', play: async () => { await say(o.player); await floatPhoto(); } } : null, // 「你是林文嘉……」→ 阿嬤的照片飄出來
     { action: '查看抽屜', play: () => say(winter) },
     { action: '往前翻', play: async () => {          // 日記、遮罩和上面的字、旁白一起出現；銅錢跟著掉出來
       await say('');
@@ -45,10 +45,31 @@
     { play: async () => {
       await say('');
       stage.classList.add('hidden');
+      openingPhoto?.classList.add('gone');             // 照片跟日記一起收起來
       $('opening').classList.remove('reading');
       await say(o.mapFalls);
     } }
   ].filter(Boolean);
+  /* 開場的阿嬤照片：先在畫面中間放大浮出來，停一下，再飄到日記旁邊放著（share-img/grandma-photo.webp 沒放之前是空框） */
+  let openingPhoto = null;
+  async function floatPhoto() {
+    openingPhoto = grandmaPhoto();
+    openingPhoto.classList.add('opening-photo');
+    $('opening').append(openingPhoto);
+    if (reducedMotion()) return;
+    const r = openingPhoto.getBoundingClientRect();
+    const k = Math.min(2.4, innerHeight * .5 / r.height, innerWidth * .6 / r.width);
+    const center = `translate(${innerWidth / 2 - (r.left + r.width / 2)}px, ${innerHeight / 2 - (r.top + r.height / 2)}px) scale(${k}) rotate(0deg)`;
+    const home = 'translate(0, 0) scale(1) rotate(-6deg)';
+    await openingPhoto.animate([
+      { transform: center.replace('rotate(0deg)', 'rotate(0deg) translateY(1.5rem)'), opacity: 0 },
+      { transform: center, opacity: 1 }
+    ], { duration: pace(1400), easing: 'ease-out', fill: 'forwards' }).finished;
+    await sleep(1600);                                   // 停在中間讓玩家看清楚
+    await openingPhoto.animate([{ transform: center, opacity: 1 }, { transform: home, opacity: 1 }],
+      { duration: pace(1300), easing: 'ease-in-out', fill: 'forwards' }).finished;
+    openingPhoto.getAnimations().forEach(a => a.cancel()); // 已經停在 CSS 的位置；拿掉動畫，之後才能淡掉
+  }
   let beat = 0;
   async function playBeat() {
     const scene = beats[beat];
@@ -117,12 +138,12 @@
       { transform: 'translate(0, 2.5rem) scale(.92) rotate(-3deg)', opacity: 0 },
       { transform: home, opacity: 1, offset: .3 },
       { transform: center, opacity: 1 }
-    ], { duration: 1800, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    ], { duration: pace(1800), easing: 'ease-in-out', fill: 'forwards' }).finished;
     await sleep(2400);                                   // 停在中間讓玩家看清楚
     document.body.classList.remove('photo-dim');
     const r2 = photo.getBoundingClientRect();            // 這段時間可能捲動過，重新對準信上的位置
     const back = `translate(${r2.left - r.left}px, ${r2.top - r.top}px) scale(1) rotate(-3deg)`;
-    await fly.animate([{ transform: center }, { transform: back }], { duration: 1100, easing: 'ease-in-out', fill: 'forwards' }).finished;
+    await fly.animate([{ transform: center }, { transform: back }], { duration: pace(1100), easing: 'ease-in-out', fill: 'forwards' }).finished;
     photo.classList.remove('waiting'); fly.remove();
   }
   window.addEventListener('hashchange', showEnding);

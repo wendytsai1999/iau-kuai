@@ -11,7 +11,7 @@
   if (progress.captured.length >= settings.endAfter) $('end-btn').classList.remove('hidden');
 
   /* Preload the data for each destination and its diary rules.
-     loadPlayableYokai 一定會給資料（讀不到的整份借林投姐的），所以地圖上每個點都點得動。 */
+     loadPlayableYokai 一定會給資料（沒填的借同陣營示範的），所以地圖上每個點都點得動。 */
   let yokai;
   try { yokai = await Promise.all(list.map(async y => ({ ...y, data: await loadPlayableYokai(y.id) }))); }
   catch (e) { return showError_(e); }
@@ -154,7 +154,8 @@
 
   function drawRules() {
     const y = yokai.find(x => x.id === trip.id);
-    const book = rulesSpread(settings.generalRules, `${y?.name || ''}的規則`, y?.data?.rules || []);
+    const d = y?.data || {};
+    const book = rulesSpread(settings.generalRules, `${y?.name || ''}的規則`, d.faction === 'bad' ? d.rules || [] : d.ruleText); // 好妖、中立：右頁是一段話
     /* Reveal the rules on the open book once the page-turning loop finishes. */
     const go = $('go');
     go.classList.add('pending'); go.disabled = true;

@@ -15,7 +15,7 @@ body:has(#opening:not(.hidden)) .topbar .logo { visibility: hidden; }
   align-content: end;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 5rem clamp(1rem, 7vw, 8rem) clamp(1.2rem, 5vh, 3.5rem);
+  padding: 5rem clamp(1rem, 7vw, 8rem) calc(clamp(1.2rem, 5vh, 3.5rem) + 3.4rem); /* 下面留位置給右下的「加快」「地圖頁」 */
   overflow: hidden;
 }
 .room-scene {
@@ -52,7 +52,7 @@ body:has(#opening:not(.hidden)) .topbar .logo { visibility: hidden; }
 .diary-stage {
   position: relative;
   justify-self: center;
-  width: min(74vw, max(20rem, calc((100dvh - 17rem) * 1.5)), 65rem);
+  width: min(74vw, max(20rem, calc((100dvh - 20.5rem) * 1.5)), 65rem);
   margin-bottom: clamp(.7rem, 3vh, 2rem);
   aspect-ratio: 3 / 2;
   container-type: inline-size;
@@ -124,3 +124,10 @@ body:has(#opening:not(.hidden)) .topbar .logo { visibility: hidden; }
 @keyframes clink-r { 0%, 15% { transform: translateX(0); } 45% { transform: translateX(-.45rem); } 52% { transform: translateX(-.2rem) rotate(6deg); } 60% { transform: translateX(-.25rem); } 100% { transform: translateX(0); } }
 .ending-coins + .ending-last { margin-top: 1rem; }
 @media (prefers-reduced-motion: reduce) { .ending-coins i { animation: none; } }
+/* 開場：阿嬤的照片停在日記旁邊（左上），地圖掉出來時淡掉 */
+.grandma-photo.opening-photo {
+  position: absolute; z-index: 2; margin: 0; top: clamp(4.5rem, 12vh, 8rem); left: clamp(.8rem, 6vw, 6rem);
+  width: clamp(5.5rem, 10vw, 9rem); transform: rotate(-6deg); transition: opacity .8s;
+}
+.grandma-photo.opening-photo.gone { opacity: 0; pointer-events: none; }
+@media (max-width: 640px) { .grandma-photo.opening-photo { top: 6.6rem; left: .8rem; width: 4.6rem; } } /* 手機的工具列比較高 */

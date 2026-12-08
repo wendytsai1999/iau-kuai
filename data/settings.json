@@ -19,28 +19,34 @@
 
   "hp": { "base": 50, "perPoint": 2, "min": 30, "max": 100 },
 
-  "shop": { "price": 15, "slots": 3, "uselessCount": 4 },
+  "shop": { "slots": 2, "uselessCount": 4 },
 
   "backgrounds": {
     "arrive": "bg-q1.webp",
     "review": "bg-battle.webp",
     "shop": "bg-battle.webp",
     "battle": "bg-battle.webp",
-    "capture": "bg-battle.webp"
+    "capture": "bg-battle.webp",
+    "captureSimple": "bg-q1.webp"
   },
 
   "battle": {
-    "rounds": 3,
+    "rounds": 2,
     "yokaiHp": 100,
     "attackDamage": 10,
     "keyDamage": 70,
     "usefulDamage": 40,
-    "grandmaDamage": 20,
     "uselessPenalty": 10,
     "hurtNote": {
       "good": "牠的執念每一回合還是會撲向你，你的命數被削去了一些。",
       "useless": "拿錯了東西，牠的執念更兇，命數被削去更多。"
-    }
+    },
+    "hpNote": {
+      "high": "你聽懂了牠的故事，牠對你沒那麼防備。你的命數還很充足。",
+      "mid": "對話裡有幾句惹到了牠。你的命數還撐得住。",
+      "low": "對話時你一再惹怒牠，命數被削去不少。"
+    },
+    "hpNoteAt": { "high": 90, "mid": 60 }
   },
 
   "jiaobei": [
@@ -57,25 +63,17 @@
   "relics": [
     { "id": "mingpan", "name": "命盤",   "image": "share-img/relic/mingpan.webp",
       "intro": "阿嬤推算命數用的舊命盤，盤面刻著看不懂的字。",
-      "effect": "亮出「理解」的選項（好感 +20）。", "when": "題目畫面、還沒選答案時。" },
+      "effect": "亮出「理解」的選項（好感 +20）；好妖、中立亮出答對的選項。", "when": "題目畫面、還沒選答案時。" },
     { "id": "radio",   "name": "收音機", "image": "share-img/relic/radio.webp",
       "intro": "阿嬤窗邊那台收音機，雜訊裡偶爾聽得到她的聲音。",
-      "effect": "複習這一趟的規則。", "when": "隨時；答完第 3 題就不能按。" },
+      "effect": "複習這一趟的規則（好妖、中立是那段話）。", "when": "隨時；答完第 3 題就不能按。" },
     { "id": "amulet",  "name": "平安符", "image": "share-img/relic/amulet.webp",
       "intro": "阿嬤親手摺的平安符，邊角已經磨白了。",
-      "calm": 5, "effect": "抵銷怒氣 5。", "when": "怒氣大於 0、三題還沒答完時。" }
+      "calm": 5, "effect": "抵銷怒氣 5（好妖、中立沒有怒氣，用不到）。", "when": "怒氣大於 0、三題還沒答完時。" }
   ],
 
   "endAfter": 3,
 
   "factions": { "good": "好妖", "neutral": "中立", "bad": "壞妖" },
-  "itemKinds": { "key": "本命", "useful": "有效", "useless": "沒用" },
-  "stats": {
-    "resentment": "怨念值",
-    "illusion": "幻惑值",
-    "ferocity": "凶猛值",
-    "elusiveness": "神出鬼沒值",
-    "cultivation": "道行值"
-  },
-  "rarityRule": "待補：等全部妖怪都評完能力值，再決定總分多少算 SSR、SR、R、N"
+  "itemKinds": { "key": "本命", "useful": "有效", "useless": "沒用" }
 }

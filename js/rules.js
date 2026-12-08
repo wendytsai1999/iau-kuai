@@ -4,17 +4,15 @@
   /* Yokai json keys are Chinese. The game code uses the English names on the right.
      To rename a Chinese key, change it here only. */
   const KEYS = {
-    '名字': 'name', '地點': 'place', '陣營': 'faction', '傳說': 'legend', '執念': 'obsession',
-    '阿嬤的痕跡': 'trace', '專屬規則': 'rules', '對話': 'dialogue', '場景': 'scene', '妖怪說': 'says', '選項': 'options',
-    '回答': 'text', '類型': 'type', '妖怪反應': 'reply', '揭露陣營': 'revealQ', '故事複習': 'review',
-    '決戰': 'battle', '三句話': 'lines', '本命裝備': 'itemMain', '有效裝備': 'itemGood',
-    '用錯裝備時': 'uselessReply', '背包空了時': 'emptyReply', '阿嬤的話': 'grandmaWords', '聽到阿嬤的話時': 'grandmaReply',
-    '和阿嬤的故事': 'grandmaStory', '圖卡': 'card', '稀有度': 'rarity', 'MBTI': 'mbti', '能力值': 'stats',
-    '怨念值': 'resentment', '幻惑值': 'illusion', '凶猛值': 'ferocity', '神出鬼沒值': 'elusiveness', '道行值': 'cultivation',
-    '文化脈絡': 'knowledge', '出處': 'source', '違反第幾條': 'ruleNo'
+    '名字': 'name', '地點': 'place', '陣營': 'faction', '傳說': 'legend',
+    '阿嬤的痕跡': 'trace', '專屬規則': 'rules', '規則段落': 'ruleText', '對話': 'dialogue', '場景': 'scene', '妖怪說': 'says', '選項': 'options',
+    '回答': 'text', '類型': 'type', '妖怪反應': 'reply', '阿嬤的話': 'grandmaWords', '故事複習': 'review',
+    '決戰': 'battle', '兩句話': 'lines', '本命裝備': 'itemMain', '有效裝備': 'itemGood', '用錯裝備時': 'uselessReply',
+    '和阿嬤的故事': 'grandmaStory', '圖卡': 'card', 'MBTI': 'mbti', '文化脈絡': 'knowledge', '出處': 'source', '違反第幾條': 'ruleNo'
   };
+  /* 好妖、中立：段落 → 1 題（答對／答錯）；壞妖：專屬規則 → 3 題 → 故事複習 → 決戰 */
   const FACTION_ZH = { '好妖': 'good', '中立': 'neutral', '壞妖': 'bad' };
-  const TYPE_ZH = { '理解': 'understand', '逗樂': 'amuse', '冒犯': 'offend', '違反通則': 'break-general', '違反專屬規則': 'break-special' };
+  const TYPE_ZH = { '理解': 'understand', '逗樂': 'amuse', '冒犯': 'offend', '違反通則': 'break-general', '違反專屬規則': 'break-special', '答對': 'correct', '答錯': 'wrong' };
 
   function convert(v) {
     if (Array.isArray(v)) return v.map(convert);

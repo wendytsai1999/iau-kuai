@@ -122,12 +122,6 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
   background: url("../share-img/coin-front.webp") center / contain no-repeat; /* 擲筊結果：正面 */
 }
 .roll-faces i.reverse { background-image: url("../share-img/coin-back.webp"); } /* 反面 */
-.return-map {
-  position: fixed; right: var(--hud-inset); bottom: 1.15rem; z-index: 31;
-  display: inline-flex; align-items: center; gap: .6rem; padding: .6rem .9rem;
-  border-radius: .35rem; color: var(--gold); box-shadow: 0 .5rem 1.5rem #0008;
-}
-.return-map span { font-size: 1.35em; line-height: 1; }
 .relic-float {
   position: fixed; right: var(--hud-inset); bottom: 5.4rem; z-index: 32;
   display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: .7rem .85rem .6rem;
@@ -306,3 +300,10 @@ body.dimmed .bg, body.dimmed-talk .bg, body.dimmed-talk #stage { filter: brightn
   }
   .review-paper { padding: 1.1rem 1.2rem; }
 }
+
+/* 好妖、中立答錯的選項：劃掉、不能再選 */
+.option.wrong { opacity: .5; text-decoration: line-through; text-decoration-color: #d8402c99; }
+/* 好妖答對：阿嬤的話寫在日記紙上 */
+.grandma-words .diary-page { margin: 0 0 1rem; }
+/* 挑裝備：說明要挑幾件 */
+.shop-hint { color: var(--paper2); margin: .2rem 0 1rem; }

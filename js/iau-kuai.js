@@ -1,16 +1,20 @@
 /* iau-kuai.js — one yokai level, shared by all 14 yokai. ?name=<folder id> picks which one.
-   Flow: arrive → talk (3 questions) → review → shop → battle (3 rounds) → capture */
+   壞妖：arrive → talk (3 questions) → review → shop (2 件) → battle (2 rounds) → capture
+   好妖：arrive（阿嬤的痕跡）→ talk（1 題）→ 阿嬤的話 → capture
+   中立：talk（1 題）→ capture
+   好妖、中立答錯可以再選一次，第二次還錯就回地圖頁（這一趟作廢） */
 (async function () {
-  /* 回地圖 = give up this trip. Captured yokai, coins, cards and diary stay. */
-  topBar({ inLevel: true, onLeave: async () => {
-    if (!preview && !S.coinTaken && S.result !== '失敗') {
-      const ok = await ask(el('div', {}, el('h2', {}, '要回地圖嗎？'),
-        el('p', {}, '這一趟的進度都會作廢')), { yes: '回地圖', no: '留下來' });
+  /* 右下「地圖頁」 = give up this trip. Captured yokai, coins, cards and diary stay. */
+  async function leaveLevel(askFirst = true) {
+    if (askFirst && !preview && !S.coinTaken && S.result !== '失敗') {
+      const ok = await ask(el('div', {}, el('h2', {}, '要回地圖頁嗎？'),
+        el('p', {}, '這一趟的進度都會作廢')), { yes: '回地圖頁', no: '留下來' });
       if (!ok) return;
     }
     if (!preview) { tripStore.removeItem(KEY_LEVEL); clearTrip(); }
     location.href = 'map.html';
-  } });
+  }
+  topBar({ inLevel: true, onLeave: () => leaveLevel() });
   const id = param('name');
   if (!id) { location.href = 'map.html'; return; }
 
@@ -21,6 +25,7 @@
   const B = settings.battle;
   const pic = f => yokaiImage(id, f);
   const N = Y.name;
+  const simple = Y.faction === 'good' || Y.faction === 'neutral'; // 好妖、中立：只有 1 題，沒有好感／怒氣、沒有執念力場
 
   /* trip from the map; opening this address directly = preview mode */
   let trip = getTrip();
@@ -34,7 +39,7 @@
   /* level state: saved after every committed step, so a reload returns to the same step.
      An answer counts once its option is clicked; reloading can't undo it. Only 回地圖 throws the trip away. */
   const fresh = () => ({
-    id, favor: 0, anger: rollEffect === 'startAnger' ? startAnger : 0, q: 0, answered: false, answers: [],
+    id, favor: 0, anger: rollEffect === 'startAnger' && !simple ? startAnger : 0, q: 0, answered: false, answers: [], wrong: [],
     order: (Y.dialogue || []).map(q => shuffle((q.options || []).map((_, i) => i))),
     relicUsed: false, mingpanOn: false, angerCancelled: false,
     points: null, hp: null, shopItems: null, cart: [], bag: null, fighting: false,
@@ -90,14 +95,16 @@
   const furthest = () => S.result === '收服' ? 'capture' : S.bag ? 'battle' : S.points !== null ? 'shop' : 'talk';
   function show() {
     let want = ORDER.includes(hash()) ? hash() : (S.answers.length || S.points !== null ? furthest() : 'arrive');
+    if (want === 'arrive' && Y.faction === 'neutral') { want = 'talk'; if (!S.wrong.length) playIntro = true; } // 中立沒有阿嬤的痕跡，直接進題目
     if (ORDER.indexOf(want) > ORDER.indexOf(furthest())) want = furthest();
     if (S.fighting && ORDER.indexOf(want) < ORDER.indexOf('battle')) want = S.result === '收服' ? 'capture' : 'battle';
     document.querySelectorAll('.screen').forEach(e => e.classList.toggle('on', e.id === `screen-${want}`));
     if (want === 'talk' && S.q < (Y.dialogue || []).length) setTalkBg();
+    else if (simple) setBg(settings.backgrounds.captureSimple || 'bg-q1.webp', '收服背景'); // 好妖、中立沒有執念力場的背景
     else setBg(settings.backgrounds[want] || 'bg-battle.webp', want === 'arrive' ? '抵達場景背景' : '執念力場背景');
     if (want !== 'arrive' && angerShown < 0) { angerShown = 0; S.startShown = true; save(); } // 沒經過抵達畫面就不播
     ({ arrive: drawArrive, talk: drawTalk, review: drawReview, shop: drawShop, battle: drawBattle, capture: drawCapture })[want]();
-    $('bottombar').classList.toggle('hidden', !['arrive', 'talk'].includes(want));
+    $('bottombar').classList.toggle('hidden', simple || !['arrive', 'talk'].includes(want)); // 好妖、中立不顯示好感／怒氣和擲筊
     updateBar();
     window.scrollTo(0, 0);
   }
@@ -152,13 +159,14 @@
     s.classList.remove('speaking'); void s.offsetWidth; s.classList.add('speaking');
   }
   const hideAll = nodes => nodes.forEach(n => n && n.classList.add('pending'));
-  /* 剛出現的東西如果在畫面下面看不到（或被下方的好感／怒氣列擋住），就自動往下捲到它（手機尤其需要）。
+  /* 剛出現的東西如果在畫面下面看不到（或被下方的好感／怒氣列、右下按鈕擋住），就自動往下捲到它（手機尤其需要）。
      只往下捲；東西比畫面還高時，捲到它的頂端剛好在上方工具列下面為止。 */
   function keepInView(n) {
     const r = n.getBoundingClientRect();
     if (!r.height) return;
-    const bar = $('bottombar'), topbar = document.querySelector('.topbar');
-    const bottom = bar && !bar.classList.contains('hidden') ? bar.getBoundingClientRect().top : innerHeight;
+    const bar = $('bottombar'), topbar = document.querySelector('.topbar'), corner = $('corner');
+    const bottom = Math.min(bar && !bar.classList.contains('hidden') ? bar.getBoundingClientRect().top : innerHeight,
+      corner ? corner.getBoundingClientRect().top : innerHeight); // 也不要被右下的「加快」「地圖頁」擋住
     const top = topbar ? topbar.getBoundingClientRect().bottom : 0;
     const by = Math.min(r.bottom + 16 - bottom, r.top - top - 16);
     if (by > 0) window.scrollBy({ top: by, behavior: reducedMotion() ? 'auto' : 'smooth' });
@@ -222,9 +230,9 @@
     relicLabel.textContent = r ? `使用${r.name}` : '';
     let can = false;
     if (r && !S.relicUsed && S.points === null) {
-      if (r.id === 'mingpan') can = hash() === 'talk' && !S.answered;
-      if (r.id === 'radio') can = true;
-      if (r.id === 'amulet') can = S.anger > 0;
+      if (r.id === 'mingpan') can = hash() === 'talk' && !S.answered && !S.result;
+      if (r.id === 'radio') can = !S.result;
+      if (r.id === 'amulet') can = !simple && S.anger > 0; // 好妖、中立沒有怒氣，平安符沒有作用
     }
     b.disabled = !can;
     b.classList.toggle('ready', can);
@@ -261,6 +269,7 @@
      重新整理時直接全部顯示。 */
   let playIntro = false;
   function drawTalk() {
+    if (simple) return drawSimpleTalk();
     const qs = Y.dialogue || [], q = qs[S.q];
     if (!q) { calcPoints(); return go('review'); }
     const ans = S.answered ? S.answers[S.q] : null;
@@ -302,7 +311,7 @@
   /* 規則日記（違反規則、收音機）：標題（「日記上不是寫了嗎？」等）寫在日記本和遮罩外面、日記上方；
      日記、遮罩、規則一起出現 */
   function rulesDiary(mark, heading = settings.ruleBrokenHint) {
-    const book = rulesSpread(settings.generalRules, `${N}的規則`, Y.rules || [], null, mark);
+    const book = rulesSpread(settings.generalRules, `${N}的規則`, simple ? Y.ruleText : Y.rules || [], null, mark);
     return el('div', { class: 'rules-pop' }, heading ? el('h2', { class: 'rules-hint' }, heading) : null, book);
   }
   async function answer(o) {
@@ -334,6 +343,77 @@
     await reveal([btn], 0);
     focusGameContent(btn);
   }
+  /* 好妖、中立：1 題。答對 → 好妖出現阿嬤的話 → 收服；中立直接收服。
+     答錯 → 妖怪的反應 → 再選一次；第二次還錯 → 回地圖頁。 */
+  function drawSimpleTalk(play = null) { // play：'intro' 新的一題、'wrong' 剛答錯、'right' 剛答對
+    const q = (Y.dialogue || [])[0] || { options: [] };
+    if (S.result === '收服' && Y.faction !== 'good') return go('capture');
+    if (!play && playIntro && !S.wrong.length && !S.result) play = 'intro';
+    playIntro = false;
+    const failed = S.result === '失敗', won = S.result === '收服';
+    const opts = (S.order[0] || []).map(i => ({ ...q.options[i], i }));
+    const sceneP = q.scene ? el('p', { class: 'scene' }, text(q.scene, 'scene')) : null;
+    const saysP = el('p', {}, text(q.says, 'says'));
+    const stand = el('div', { class: 'stand' }, img(pic('full.webp'), { cls: 'full', alt: N, placeholder: `${N}立繪` }));
+    const line = el('div', { class: 'line' }, el('span', { class: 'speaker' }, N), saysP);
+    const label = el('h2', { class: 'response-label', id: 'response-label' }, '你的回應');
+    const buttons = opts.map((o, k) => el('button', {
+      class: `option ${S.mingpanOn && o.type === 'correct' && !S.result ? 'lit' : ''} ${S.wrong.includes(o.i) ? 'picked wrong' : ''} ${won && S.answers[0]?.i === o.i ? 'picked' : ''}`,
+      disabled: !!S.result || S.wrong.includes(o.i), onclick: () => answerSimple(o)
+    }, el('span', { class: 'abc' }, 'ABC'[k]), el('span', {}, text(isTodo(o.text) ? '……' : o.text))));
+    let reply = null, replyP = null, after = [];
+    const lastWrong = q.options[S.wrong.at(-1)];
+    if (won) { // 好妖答對：阿嬤的話
+      after = [diaryPage(el('h4', {}, '阿嬤的話'), el('p', {}, text(Y.grandmaWords, 'grandmaWords'))),
+        el('button', { class: 'btn primary', onclick: () => go('capture') }, '收服')];
+      reply = el('div', { class: 'reply grandma-words', tabindex: '-1' }, ...after);
+    } else if (lastWrong) {
+      replyP = lastWrong.reply ? el('p', { class: 'reply-text' }, text(lastWrong.reply)) : null;
+      after = failed
+        ? [el('p', { class: 'hint' }, `${N}不再理你了。這一趟只能先回地圖頁。`), el('button', { class: 'btn primary', onclick: () => leaveLevel(false) }, '回地圖頁')]
+        : [el('p', { class: 'hint' }, '再想想，重新選一次。')];
+      reply = el('div', { class: 'reply', tabindex: '-1', 'aria-label': '妖怪的反應' }, replyP, ...after);
+    }
+    $('screen-talk').replaceChildren(el('div', { class: 'talk-layout' }, stand,
+      el('div', { class: 'talk' }, sceneP, line,
+        el('div', { class: 'options', role: 'group', 'aria-labelledby': 'response-label' }, label, buttons), reply)));
+    updateRelic();
+    if (play === 'intro') (async () => {
+      hideAll([sceneP, stand, line, label, ...buttons]);
+      saysP.replaceChildren();
+      await sleep(600);
+      await reveal([sceneP, stand], 0);
+      await sleep(1800);
+      await reveal([line], 900);
+      speak(); await typeText(saysP, q.says, 'says');
+      await sleep(1200);
+      label.classList.remove('pending'); label.classList.add('appear');
+      await reveal(buttons, 900);
+    })();
+    if (play === 'wrong' || play === 'right') (async () => {
+      hideAll([replyP, ...after]);
+      if (replyP) replyP.replaceChildren();
+      focusGameContent(reply);
+      await sleep(800);
+      if (replyP) { await reveal([replyP], 0); speak(); await typeText(replyP, lastWrong.reply); await sleep(1300); }
+      await reveal(after, 1200);
+      focusGameContent(after.at(-1));
+    })();
+  }
+  function answerSimple(o) {
+    if (S.result || S.wrong.includes(o.i)) return;
+    S.mingpanOn = false;
+    if (o.type === 'correct') {
+      S.answers[0] = { i: o.i, type: o.type }; S.answered = true; S.result = '收服'; save();
+      if (Y.faction === 'good') return drawSimpleTalk('right');
+      drawSimpleTalk(); // 中立：直接收服
+      return;
+    }
+    S.wrong.push(o.i);
+    if (S.wrong.length >= 2) S.result = '失敗';
+    save(); sfx('wrong');
+    drawSimpleTalk('wrong');
+  }
   function nextQ() {
     S.q++; S.answered = false; playIntro = true; save();
     if (S.q >= (Y.dialogue || []).length) { calcPoints(); go('review'); } else { setTalkBg(); drawTalk(); }
@@ -360,15 +440,14 @@
     if (screen.isConnected) await reveal([btn], 0);
   }
 
-  /* shop */
+  /* shop：不用點數，每個人都挑 settings.shop.slots 件放進背包（挑滿才能進執念力場）。
+     對話答得好不好，只影響命數（calcPoints）。 */
   async function drawShop() {
     calcPoints();
     if (!S.shopItems) { S.shopItems = await buildShop(); S.cart = []; save(); }
     const items = S.shopItems;
-    const price = settings.shop.price, max = settings.shop.slots - 1, money = Math.max(0, S.points);
-    const left = money - S.cart.length * price, locked = !!S.bag;
-    const cannotAfford = money < price;
-    const slots = [el('div', { class: 'slot grandma' }, el('small', {}, '阿嬤的話'), el('b', {}, text(Y.battle.grandmaWords, 'grandmaWords')))];
+    const max = settings.shop.slots, locked = !!S.bag, full = S.cart.length >= max;
+    const slots = [];
     for (let i = 0; i < max; i++) {
       const k = S.cart[i];
       slots.push(el('div', { class: `slot ${k === undefined ? 'empty' : ''}` }, k === undefined ? '空格' :
@@ -379,45 +458,28 @@
         img('share-img/backpack.webp', { cls: 'backpack-pic', placeholder: '背包插圖' }),
         el('h3', {}, '背包')),
       el('div', { class: 'bag' }, slots));
-    const shelf = el('div', { class: 'shelf', 'aria-hidden': cannotAfford ? 'true' : null }, items.map((it, k) => {
+    const shelf = el('div', { class: 'shelf' }, items.map((it, k) => {
       const on = S.cart.includes(k);
-      return el('button', { class: `goods ${on ? 'picked' : ''}`, disabled: locked || cannotAfford || (!on && (left < price || S.cart.length >= max)),
+      return el('button', { class: `goods ${on ? 'picked' : ''}`, disabled: locked || (!on && full),
         onclick: async () => {
           S.cart = on ? S.cart.filter(x => x !== k) : S.cart.concat(k);
           save();
           await drawShop();
-          const broke = money - S.cart.length * price < price;
-          if (!on && broke && S.cart.length < max) await popup(el('p', {}, '剩餘點數不夠買裝備了，請直接進入執念力場。'));
-          if (!on && (S.cart.length >= max || broke)) {
-            focusGameContent(document.querySelector('#screen-shop.on #enter-battle'));
-          }
+          if (!on && S.cart.length >= max) focusGameContent(document.querySelector('#screen-shop.on #enter-battle'));
         } },
-        img(it.image, { cls: 'goods-pic', placeholder: equipmentLabel(it) }), el('b', {}, text(it.name, it.kind === 'useless' ? '' : it.kind === 'key' ? 'itemMain.name' : 'itemGood.name')), el('small', {}, on ? '放回去' : `${price} 點數`));
+        img(it.image, { cls: 'goods-pic', placeholder: equipmentLabel(it) }), el('b', {}, text(it.name, it.kind === 'useless' ? '' : it.kind === 'key' ? 'itemMain.name' : 'itemGood.name')), el('small', {}, on ? '放回去' : '放進背包'));
     }));
     $('screen-shop').replaceChildren(el('div', { class: 'inner center shop' },
       el('h2', {}, '挑選裝備'),
-      wallet(left, money, price),
-      el('div', { class: 'shop-shelf' }, shelf,
-        cannotAfford ? el('div', { class: 'shelf-mask' }, el('p', {}, '點數不夠，請直接點選「進入執念力場」'), inventory) : null),
-      cannotAfford ? null : inventory,
-      el('button', { class: 'btn primary', id: 'enter-battle', onclick: fight }, locked ? '回到執念力場' : '進入執念力場')));
-  }
-  /* 點數軸：金色＝剩下的、暗色＝已用掉的、刻度＝每件裝備的價格 */
-  function wallet(left, money, price) {
-    const scale = Math.max(money, price, 1), pct = n => `${n / scale * 100}%`;
-    const ticks = [];
-    for (let n = price, k = 1; n <= scale; n += price, k++) ticks.push(el('span', { class: 'wallet-tick', style: `left:${pct(n)}`, title: `${k} 件裝備` }));
-    return el('div', { class: 'wallet', role: 'meter', 'aria-label': '點數', 'aria-valuemin': 0, 'aria-valuemax': scale, 'aria-valuenow': left },
-      el('span', { class: 'wallet-label' }, '點數'),
-      el('div', { class: 'wallet-bar' },
-        el('i', { class: 'wallet-spent', style: `width:${pct(money)}` }),
-        el('i', { class: 'wallet-left', style: `width:${pct(left)}` }),
-        ticks),
-      el('span', { class: 'wallet-num' }, el('b', {}, left), ' 點'));
+      el('p', { class: 'shop-hint' }, locked ? '背包已經帶進執念力場了。' : `從架上挑 ${max} 件東西放進背包。`),
+      el('div', { class: 'shop-shelf' }, shelf),
+      inventory,
+      el('button', { class: 'btn primary', id: 'enter-battle', onclick: fight, disabled: !locked && !full }, locked ? '回到執念力場' : '進入執念力場')));
   }
   function fight() {
     if (!S.bag) {
-      S.bag = [{ grandma: true }].concat(S.cart.map(k => ({ item: k })));
+      if (S.cart.length < settings.shop.slots) return;
+      S.bag = S.cart.map(k => ({ item: k }));
       Object.assign(S, { playerHp: S.hp, yokaiHp: B.yokaiHp, round: 0, used: [], log: [], fighting: true }); save();
     }
     battleIntro = 'full';
@@ -425,7 +487,9 @@
   }
 
   /* battle */
-  const bagItem = b => b.grandma ? { name: '阿嬤的話', kind: 'grandma', reply: Y.battle.grandmaReply, words: Y.battle.grandmaWords } : S.shopItems[b.item];
+  const bagItem = b => S.shopItems[b.item];
+  /* 命數條下的小字：為什麼是這個命數（看對話時的表現，settings.json battle.hpNote，不寫數字） */
+  const hpNote = () => { const at = B.hpNoteAt || {}, n = B.hpNote || {}; return S.hp >= at.high ? n.high : S.hp >= at.mid ? n.mid : n.low; };
   const shownHp = {}; // 上次畫面上的血量，用來做「少掉」的動畫
   let battleIntro = null; // 'full'＝剛進決戰、'round'＝新的一回合：東西一個一個出現
   function drawBattle() {
@@ -461,12 +525,14 @@
     const hits = [];
     const talk = el('div', { class: 'talk' });
     const meters = el('div', { class: 'battle-meters' }, bar('你的命數', S.playerHp, settings.hp.max, 'player', S.log[S.round]?.note), bar(`${N}的執念`, S.yokaiHp, B.yokaiHp, 'yokai'));
+    if (!S.result && S.round === 0 && !S.log[0] && hpNote()) // 第一回合還沒出手：命數條下面說明命數為什麼是這樣
+      meters.firstChild.append(el('small', { class: 'battle-meter-note hp-why' }, hpNote()));
     const stand = el('div', { class: 'stand' }, img(pic('full.webp'), { cls: 'full', alt: N, placeholder: `${N}立繪` }));
     const layout = el('div', { class: 'battle' }, meters, el('div', { class: 'talk-layout' }, stand, talk));
     let roundP, rageLine, ragePs, hint, bagBox;
     if (S.result) {
       const win = S.result === '收服';
-      const endText = win ? `${N}放下了執念。` : `${N}的執念還是比你的命數重，你收服不了牠。`; // 輸贏 = 三回合後命數和執念比大小
+      const endText = win ? `${N}放下了執念。` : `${N}的執念還是比你的命數重，你收服不了牠。`; // 輸贏 = 最後一回合後命數和執念比大小
       const endP = el('p', {}, endText), endLine = el('div', { class: 'line' }, endP);
       const after = win ? el('button', { class: 'btn primary', onclick: () => go('capture') }, '收服') : el('p', {}, '回到地圖後可以再挑戰一次。');
       talk.append(el('p', { class: 'step-no' }, '執念力場結束'), endLine, after);
@@ -493,8 +559,8 @@
           el('div', { class: 'inventory-label' }, img('share-img/backpack.webp', { cls: 'backpack-pic', placeholder: '背包插圖' }), el('h3', {}, '背包')),
           el('div', { class: 'bag' }, left.map(({ b, i }) => {
             const it = bagItem(b);
-            return el('button', { class: b.grandma ? 'slot grandma pickable' : 'slot pickable', onclick: () => use(i) }, b.grandma ? [el('small', {}, '阿嬤的話'), el('b', {}, text(it.words))] :
-              [img(it.image, { cls: 'slot-pic', placeholder: equipmentLabel(it) }), el('b', {}, text(it.name))]);
+            return el('button', { class: 'slot pickable', onclick: () => use(i) },
+              img(it.image, { cls: 'slot-pic', placeholder: equipmentLabel(it) }), el('b', {}, text(it.name)));
           }))));
       else talk.append(hint = el('p', { class: 'hint' }, '背包空了，你沒有東西可以拿出來。'), bagBox = el('button', { class: 'btn primary', onclick: () => use(null) }, '撐過這一回合'));
     }
@@ -545,13 +611,13 @@
     if (S.log[S.round]) return; // 這一回合已經拿過東西（連點兩下不會算兩次）
     S.playerHp -= B.attackDamage;
     let reply, used, field = '', hurt = 'empty';
-    if (i === null) { reply = Y.battle.emptyReply; used = '你什麼也拿不出來。'; field = 'emptyReply'; }
+    if (i === null) { reply = '……'; used = '你什麼也拿不出來。'; }
     else {
       S.used.push(i);
       const it = bagItem(S.bag[i]);
       used = `你拿出了「${isTodo(it.name) ? '手上的裝備' : it.name}」。`;
-      const dmg = { key: B.keyDamage, useful: B.usefulDamage, grandma: B.grandmaDamage }[it.kind];
-      if (dmg) { S.yokaiHp -= dmg; reply = it.reply; field = { key: 'itemMain.reply', useful: 'itemGood.reply', grandma: 'grandmaReply' }[it.kind]; hurt = 'good'; }
+      const dmg = { key: B.keyDamage, useful: B.usefulDamage }[it.kind];
+      if (dmg) { S.yokaiHp -= dmg; reply = it.reply; field = { key: 'itemMain.reply', useful: 'itemGood.reply' }[it.kind]; hurt = 'good'; }
       else { S.playerHp -= B.uselessPenalty; reply = Y.battle.uselessReply; field = 'uselessReply'; hurt = 'useless'; }
     }
     const note = (B.hurtNote || {})[hurt] || '';
@@ -580,19 +646,24 @@
     $('coin-count').textContent = `${coins}/14`;
     $('screen-capture').replaceChildren(el('div', { class: 'inner capture' },
       el('h2', {}, `收服了${N}`),
-      el('div', { class: 'capture-cols' }, drawCard(Y, id, settings),
+      el('div', { class: 'capture-cols' }, drawCard(Y, id),
         el('div', {},
           diaryPage(el('h3', {}, `日記被撕掉的一頁：${N}`), el('p', {}, text(Y.grandmaStory, 'grandmaStory'))),
           el('p', { class: 'got-coin' }, el('span', { class: 'coin big' }), `${N}交出了阿嬤留下的銅錢。你已經收回 ${coins} 枚。`)))));
+    /* 收服的當下：彈窗左右對開，左邊圖卡、右邊這隻妖怪和阿嬤的故事；關掉後，湊滿 3／6／14 枚就接著跳阿嬤的故事 */
+    if (!S.capturePopped) {
+      S.capturePopped = true; save();
+      await popup(el('div', { class: 'capture-pop' },
+        el('h2', {}, `收服了${N}`),
+        el('div', { class: 'capture-spread' }, drawCard(Y, id),
+          diaryPage(el('h3', {}, `日記被撕掉的一頁：${N}`), el('p', {}, text(Y.grandmaStory, 'grandmaStory'))))), { button: '收進卡冊' });
+    }
     for (const s of unlocked)
-      await popup(diaryPage(el('h3', {}, s.title), el('p', {}, text(s.text))), { button: '闔上日記' });
-    /* 收回的銅錢達 settings.endAfter：右下角「回地圖」旁邊多一顆「回阿嬤房間」（地圖頁的那顆也還在） */
+      await popup(grandmaPage(grandma, s), { button: '闔上日記' });
+    /* 收回的銅錢達 settings.endAfter：右下角多一顆「回阿嬤房間」（「地圖頁」那顆也還在） */
     if (coins >= settings.endAfter && !document.querySelector('.return-home')) {
-      const back = document.querySelector('.return-map');
-      const home = el('a', { class: 'btn small return-map return-home pending', href: 'index.html#ending' }, '回阿嬤房間');
-      document.body.append(home);
-      // 固定在「回地圖」左邊，中間留一點空隙
-      home.style.right = `${document.documentElement.clientWidth - back.getBoundingClientRect().left + 12}px`;
+      const home = el('a', { class: 'btn small return-home pending', href: 'index.html#ending' }, '回阿嬤房間');
+      $('corner').prepend(home);
       await sleep(reducedMotion() ? 0 : 600);
       home.classList.remove('pending'); home.classList.add('appear');
     }

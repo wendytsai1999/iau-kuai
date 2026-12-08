@@ -109,6 +109,15 @@ h1, h2, h3, h4 { text-wrap: balance; }
   border: 1px solid var(--edge); border-top: 3px solid var(--ruby-edge);
 }
 .popup .btn { margin-top: 1.2rem; }
+/* 右上叉叉：黏在彈窗頂端，捲到哪都看得到 */
+.popup-x {
+  position: sticky; top: 0; z-index: 5; float: right; margin: -1.4rem -.9rem 0 .5rem;
+  width: 2.4rem; height: 2.4rem; display: grid; place-items: center; padding: 0;
+  font: 700 1.15rem / 1 var(--serif); color: var(--gold); cursor: pointer;
+  background: #100d14ee; border: 1px solid var(--edge); border-radius: 50%; box-shadow: 0 .3rem .9rem #0009;
+}
+.popup-x:hover { color: var(--paper); border-color: var(--gold); }
+.popup:is(:has(> .diary-page), :has(.rules-book), :has(.card-pop), :has(.capture-pop)) .popup-x { margin: 0 0 -2.4rem; }
 .popup .row { display: flex; gap: 1rem; justify-content: center; }
 .popup h3 { color: var(--gold); }
 
@@ -212,24 +221,31 @@ html:not(.has-diary-flip-img) .flipping::after {
 .face.back h4 { margin: .6rem 0 .1rem; font-family: var(--serif); color: var(--gold); letter-spacing: .2em; font-size: .8rem; }
 .face.back p { margin: 0; }
 .card-head { display: flex; justify-content: space-between; width: 100%; font-family: var(--serif); font-size: .8rem; gap: .4rem; }
-.rarity { color: var(--gold); font-weight: 900; letter-spacing: .1em; }
 .card-head .todo { color: #7a5c00; background: #f6e7b3; border-color: #b08a10; font-size: .7rem; }
 .card-head .todo small { display: none; }
 .card-pic { flex: 1; min-height: 0; width: 100%; }
 .card-pic.missing { color: #4b453e; }
 .card-name { width: 100%; margin: .3rem 0 0; border-block: 1px solid var(--edge); padding: .1em .25em; color: var(--gold); font-size: 1.3rem; letter-spacing: .25em; }
 .card-place { margin: .2rem 0 0; font-size: .75rem; color: var(--paper2); }
-.radar-box { width: 100%; display: flex; flex-direction: column; align-items: center; }
-.radar { width: 78%; }
-.radar .grid { fill: none; stroke: #94836b; stroke-width: .5; }
-.radar .value { fill: #94606a60; stroke: var(--ruby-edge); stroke-width: 1; }
-.radar text { font-size: 5.5px; fill: var(--paper); font-family: var(--serif); }
-.radar text.q { fill: var(--gold); }
-.radar-box .todo { color: #7a5c00; background: #f6e7b3; border-color: #b08a10; font-size: .7rem; }
 .flip-hint { font-size: .65rem; color: var(--grey); margin: .2rem 0 0; }
 .face .todo { color: #7a5c00; background: #f6e7b3; border-color: #b08a10; }
 .face .todo small { color: #8a6f1e; }
 .face .unknown { color: var(--grey); font-family: var(--serif); }
+.card-head { justify-content: flex-end; }
+/* 背面太長：先露出 5 行，「閱讀更多」展開 */
+.face.back p.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
+.read-more { align-self: flex-end; margin: .15rem 0 0; padding: .1rem .5rem; font: 600 .75rem var(--serif); color: var(--gold); background: none; border: 1px solid var(--edge); border-radius: .3rem; cursor: pointer; }
+.read-more:hover { color: var(--paper); border-color: var(--gold); }
+
+/* 右下角：「加快」開關＋「地圖頁」 */
+.corner { position: fixed; right: var(--hud-inset, clamp(.85rem, 3vw, 2.8rem)); bottom: 1.15rem; z-index: 31; display: flex; gap: .6rem; align-items: center; }
+.corner .btn { display: inline-flex; align-items: center; gap: .55rem; padding: .6rem .9rem; border-radius: .35rem; color: var(--gold); box-shadow: 0 .5rem 1.5rem #0008; }
+.corner .return-map span { font-size: 1.35em; line-height: 1; }
+.corner-switch[aria-checked="true"] .sound-switch { background: #665541; border-color: var(--gold2); }
+.corner-switch[aria-checked="true"] .sound-switch::after { transform: translateX(.94rem); background: #fff0cc; }
+/* 加快：淡入、條的移動也一起變快（等待時間由 share.js pace() 縮短） */
+html.fast .appear { animation-duration: .2s; }
+html.fast :is(.gauge-track i, .battle-meter-track i, .bottombar, .battle-meter, .card-body, .mask, .bg, #stage, .talk-layout) { transition-duration: .2s !important; }
 
 /* diary popup */
 .popup:has(.diary-pop) { max-width: min(1100px, 94vw); text-align: left; }
@@ -315,3 +331,14 @@ body.photo-dim::after { opacity: .6; }
   }
   #rules-page .rules-book:not(.flipping) > .rules-page { font-size: 1rem; }
 }
+
+/* 收服的當下：左圖卡、右故事 */
+.popup:has(.capture-pop) { max-width: min(900px, 94vw); }
+.capture-pop h2 { color: var(--gold); margin-top: 0; }
+.capture-spread { display: grid; grid-template-columns: auto 1fr; gap: 2rem; align-items: center; }
+.capture-spread .diary-page { margin: 0; }
+@media (max-width: 760px) { .capture-spread { grid-template-columns: 1fr; gap: 1rem; } }
+/* 日記上的長文：靠左、左右切齊，標點不會散在中間 */
+.diary-page p { text-align: justify; text-justify: inter-character; }
+/* 好妖、中立的規則日記右頁：一段話 */
+.rules-page .rule-text { margin: 0; text-align: left; font-size: .88em; line-height: 1.65; letter-spacing: .02em; }

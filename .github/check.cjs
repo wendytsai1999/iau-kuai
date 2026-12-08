@@ -7,11 +7,14 @@ const Rules = require('../js/rules.js');
 /* ---------- format rules for one yokai json (only this check uses them) ---------- */
 const { norm, isTodo, KEYS, FACTION_ZH, TYPE_ZH } = Rules;
 const FACTIONS = ['good', 'neutral', 'bad'];
-const OPTION_TYPES = ['understand', 'amuse', 'offend', 'break-general', 'break-special'];
-const STATS = ['resentment', 'illusion', 'ferocity', 'elusiveness', 'cultivation'];
+const OPTION_TYPES = ['understand', 'amuse', 'offend', 'break-general', 'break-special', 'correct', 'wrong'];
 const ABC = ['A', 'B', 'C', 'D', 'E', 'F'];
-/* every yokai folder has these image files in img/ (fixed names) */
-const IMAGES = ['full.webp', 'q.webp', 'bg-q1.webp', 'bg-q2.webp', 'bg-q3.webp', 'bg-battle.webp', 'item-main.webp', 'item-good.webp', 'trace.webp'];
+/* each faction's image files in img/ (fixed names) */
+const IMAGES_BY = {
+  good: ['full.webp', 'q.webp', 'bg-q1.webp'],
+  neutral: ['full.webp', 'q.webp', 'bg-q1.webp'],
+  bad: ['full.webp', 'q.webp', 'bg-q1.webp', 'bg-q2.webp', 'bg-q3.webp', 'bg-battle.webp', 'item-main.webp', 'item-good.webp']
+};
 const ZH = Object.fromEntries(Object.entries(KEYS).map(([z, e]) => [e, z]));
 const zhOf = (o, v) => (Object.entries(o).find(([, e]) => e === v) || [v])[0];
 const hasText = v => typeof v === 'string' && v.trim() !== '';
@@ -26,74 +29,80 @@ function countUnfilled(v, key = '', inOption = false) {
   return 0;
 }
 
-/* Check one yokai. Returns { errors, todos } */
-function checkYokai(raw) {
+/* 每個陣營該有的欄位（json 的中文欄位名；多了或少了都算格式問題） */
+const FIELDS = {
+  good:    ['名字', '地點', '陣營', '傳說', '阿嬤的痕跡', '規則段落', '對話', '阿嬤的話', '和阿嬤的故事', '圖卡'],
+  neutral: ['名字', '地點', '陣營', '傳說', '規則段落', '對話', '和阿嬤的故事', '圖卡'],
+  bad:     ['名字', '地點', '陣營', '傳說', '阿嬤的痕跡', '專屬規則', '對話', '故事複習', '決戰', '和阿嬤的故事', '圖卡']
+};
+const CARD_FIELDS = ['MBTI', '文化脈絡', '出處'];
+const BATTLE_FIELDS = ['兩句話', '本命裝備', '有效裝備', '用錯裝備時'];
+
+/* Check one yokai. listFaction = data/list.json 寫的陣營（中文）。Returns { errors, unfilled } */
+function checkYokai(raw, listFaction) {
   const errors = [];
   const err = s => errors.push(s);
   const need = (v, name) => { if (v === undefined) err(`少了「${name}」`); else if (!isBlank(v) && typeof v !== 'string') err(`「${name}」要是文字`); }; // 空的算「還沒填」，不算格式錯誤
+  const exact = (have, want, where) => {
+    want.filter(k => !have.includes(k)).forEach(k => err(`${where}少了「${k}」`));
+    have.filter(k => !want.includes(k)).forEach(k => err(`${where}多了「${k}」（這個陣營不用這一欄，請刪掉）`));
+  };
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return { errors: ['檔案內容要用 { } 包起來'], unfilled: 0 };
   const d = norm(raw);
-  const eng = Object.keys(raw).filter(k => ZH[k]);
-  if (FACTIONS.includes(raw['陣營'])) err(`「陣營」要寫中文，請改成「${zhOf(FACTION_ZH, raw["陣營"])}」`);
-  (Array.isArray(raw['對話']) ? raw['對話'] : []).forEach((q, i) => (q && Array.isArray(q['選項']) ? q['選項'] : []).forEach((o, j) => {
-    if (o && OPTION_TYPES.includes(o['類型'])) err(`對話第 ${i + 1} 題 › 選項 ${ABC[j]} 的類型要寫中文，請改成「${zhOf(TYPE_ZH, o["類型"])}」`);
-  }));
-  if (eng.length) err(`欄位名稱要用中文：${eng.map(k => `${k} 要改成 ${ZH[k]}`).join('、')}`);
+  const zhFaction = raw['陣營'];
+  const f = FACTION_ZH[zhFaction];
+  if (!f) { err(`「陣營」只能填 ${Object.keys(FACTION_ZH).join('、')}，現在是「${zhFaction}」`); return { errors, unfilled: countUnfilled(raw) }; }
+  if (listFaction !== zhFaction) err(`陣營對不起來：data/list.json 寫「${listFaction}」，這個檔案寫「${zhFaction}」`);
+  exact(Object.keys(raw), FIELDS[f], '');
+  if (raw['圖卡'] && typeof raw['圖卡'] === 'object') exact(Object.keys(raw['圖卡']), CARD_FIELDS, '「圖卡」裡');
 
-  need(d.name, '名字');
-  need(d.place, '地點');
-  if (!isBlank(d.faction) && !FACTIONS.includes(d.faction)) err(`「陣營」只能填 ${Object.keys(FACTION_ZH).join('、')}，現在是「${d.faction}」`);
-  need(d.legend, '傳說');
-  need(d.obsession, '執念');
-
-  need(d.trace, '阿嬤的痕跡');
-  if (!Array.isArray(d.rules) || d.rules.length !== 2) err('「專屬規則」要剛好 2 條');
-
-  const dlg = d.dialogue;
-  if (!Array.isArray(dlg) || dlg.length !== 3) err('「對話」要剛好 3 題');
-  (Array.isArray(dlg) ? dlg : []).forEach((q, i) => {
+  need(d.name, '名字'); need(d.place, '地點'); need(d.legend, '傳說'); need(d.grandmaStory, '和阿嬤的故事');
+  if (f !== 'neutral') need(d.trace, '阿嬤的痕跡');
+  const dlg = Array.isArray(d.dialogue) ? d.dialogue : [];
+  const checkQ = (q, i, types, typeNames) => {
     const qn = `對話第 ${i + 1} 題`;
     q = q || {};
     need(q.says, `${qn} › 妖怪說`);
-    if (!Array.isArray(q.options) || q.options.length !== 3) { err(`${qn}要剛好 3 個選項`); return; }
-    let hasUnderstand = false;
+    if (!Array.isArray(q.options) || q.options.length !== 3) { err(`${qn}要剛好 3 個選項`); return []; }
     q.options.forEach((o, j) => {
       const on = `${qn} › 選項 ${ABC[j]}`;
       o = o || {};
       need(o.text, `${on} › 回答`);
-      if (!isBlank(o.type) && !OPTION_TYPES.includes(o.type)) err(`${on} 的類型寫成「${o.type}」，只能填 ${Object.keys(TYPE_ZH).join('、')}`);
-      if (o.type === 'understand') hasUnderstand = true;
+      if (!isBlank(o.type) && !types.includes(o.type)) err(`${on} 的類型寫成「${zhOf(TYPE_ZH, o.type)}」，這個陣營只能填 ${typeNames}`);
     });
-    if (!hasUnderstand && q.options.every(o => o && !isBlank(o.type))) err(`${qn}一定要有一個類型是「理解」的選項`);
-  });
-  /* 陣營揭露：選第 1 或第 2 題，那一題三個選項的妖怪反應都要寫 */
-  if (d.revealQ === undefined) err('少了「揭露陣營」');
-  else if (!isBlank(d.revealQ)) {
-    if (![1, 2].includes(d.revealQ)) err(`「揭露陣營」只能填 1 或 2，現在是「${d.revealQ}」`);
-    else if (Array.isArray(dlg)) (dlg[d.revealQ - 1]?.options || []).forEach((o, j) => { if (!hasText(o?.reply)) err(`第 ${d.revealQ} 題是揭露陣營的題目，選項 ${ABC[j]} 的「妖怪反應」不能空著`); });
+    return q.options.map(o => o && o.type);
+  };
+
+  if (f === 'good' || f === 'neutral') {
+    need(d.ruleText, '規則段落');
+    if (dlg.length !== 1) err('「對話」要剛好 1 題');
+    dlg.slice(0, 1).forEach((q, i) => {
+      const types = checkQ(q, i, ['correct', 'wrong'], '答對、答錯');
+      if (types.length && types.every(t => !isBlank(t)) && types.filter(t => t === 'correct').length !== 1) err('對話第 1 題要剛好 1 個「答對」的選項');
+      (q?.options || []).forEach((o, j) => { if (o?.type === 'wrong' && o.reply === undefined) err(`對話第 1 題 › 選項 ${ABC[j]} 是答錯，少了「妖怪反應」`); });
+    });
+    if (f === 'good') need(d.grandmaWords, '阿嬤的話');
+  } else {
+    if (!Array.isArray(d.rules) || d.rules.length !== 2) err('「專屬規則」要剛好 2 條');
+    if (dlg.length !== 3) err('「對話」要剛好 3 題');
+    dlg.forEach((q, i) => {
+      const types = checkQ(q, i, OPTION_TYPES.filter(t => t !== 'correct' && t !== 'wrong'), '理解、逗樂、冒犯、違反通則、違反專屬規則');
+      if (types.length && types.every(t => !isBlank(t)) && !types.includes('understand')) err(`對話第 ${i + 1} 題一定要有一個類型是「理解」的選項`);
+    });
+    need(d.review, '故事複習');
+    const bRaw = raw['決戰'];
+    if (bRaw && typeof bRaw === 'object') exact(Object.keys(bRaw), BATTLE_FIELDS, '「決戰」裡');
+    const b = d.battle || {};
+    if (!Array.isArray(b.lines) || b.lines.length !== 2) err('「決戰 › 兩句話」要剛好 2 句');
+    ['itemMain', 'itemGood'].forEach(k => {
+      const it = b[k];
+      if (it && typeof it === 'object') { need(it.name, `決戰 › ${ZH[k]} › 名字`); need(it.reply, `決戰 › ${ZH[k]} › 妖怪反應`); }
+    });
+    need(b.uselessReply, '決戰 › 用錯裝備時');
   }
 
-  need(d.review, '故事複習');
-  const b = d.battle || {};
-  if (!d.battle) err('少了「決戰」');
-  if (!Array.isArray(b.lines) || b.lines.length !== 3) err('「決戰 › 三句話」要剛好 3 句');
-  ['itemMain', 'itemGood'].forEach(k => {
-    const it = b[k];
-    if (!it || typeof it !== 'object') err(`少了「決戰 › ${ZH[k]}」`);
-    else { need(it.name, `決戰 › ${ZH[k]} › 名字`); need(it.reply, `決戰 › ${ZH[k]} › 妖怪反應`); }
-  });
-  ['uselessReply', 'emptyReply', 'grandmaWords', 'grandmaReply'].forEach(k => need(b[k], `決戰 › ${ZH[k]}`));
-  need(d.grandmaStory, '和阿嬤的故事');
-
   const c = d.card || {};
-  if (!d.card) err('少了「圖卡」');
   if (hasText(c.mbti) && !isTodo(c.mbti) && !/^[EI][NS][TF][JP]$/i.test(c.mbti.trim())) err(`「圖卡 › MBTI」要是四個字母，例如 INFJ，現在是「${c.mbti}」`);
-  const st = c.stats || {};
-  STATS.forEach(k => {
-    const v = st[k];
-    if (v === undefined) err(`「圖卡 › 能力值」少了「${ZH[k]}」`);
-    else if (!isBlank(v) && !(typeof v === 'number' && v >= 0 && v <= 100)) err(`「圖卡 › 能力值 › ${ZH[k]}」要是 0 到 100 的數字（不要加引號），現在是「${v}」`);
-  });
 
   return { errors, unfilled: countUnfilled(raw) };
 }
@@ -127,17 +136,18 @@ for (const y of list.filter(y => folders.includes(y.id))) {
   let res = null;
   if (r.error) probs.push(`${y.id}.json ${r.error}`);
   else {
-    res = checkYokai(r.data);
+    res = checkYokai(r.data, y.faction);
     res.errors.forEach(e => probs.push(`${y.id}.json：${e}`));
   }
   /* images: the game only reads .webp (static) with these exact names; PNG/JPG must be converted first */
   const imgDir = path.join(ROOT, 'iau-kuai', y.id, 'img');
+  const IMAGES = IMAGES_BY[FACTION_ZH[y.faction]] || IMAGES_BY.bad;
   const have = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).filter(f => !f.startsWith('.')) : [];
   for (const f of have) {
     if (IMAGES.includes(f)) {
       const kb = Math.round(fs.statSync(path.join(imgDir, f)).size / 1024);
       if (kb > 500) warns.push(`- ⚠️ ${y.name}：${f} 有 ${kb} KB，超過 500 KB`);
-    } else probs.push(`img/ 裡的 ${f} 遊戲讀不到（要轉成 webp，檔名要是 ${IMAGES.join('、')} 其中一個）`);
+    } else probs.push(`img/ 裡的 ${f} 用不到（${y.faction}只需要 ${IMAGES.join('、')}）`);
   }
   const missing = IMAGES.filter(f => !have.includes(f));
   errors += probs.length;
