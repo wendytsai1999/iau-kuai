@@ -167,7 +167,8 @@
     const bar = $('bottombar'), topbar = document.querySelector('.topbar'), corner = $('corner');
     const bottom = Math.min(bar && !bar.classList.contains('hidden') ? bar.getBoundingClientRect().top : innerHeight,
       corner ? corner.getBoundingClientRect().top : innerHeight); // 也不要被右下的「加快」「地圖頁」擋住
-    const top = topbar ? topbar.getBoundingClientRect().bottom : 0;
+    const stuck = document.querySelector('.screen.on .battle-meters'); // 執念力場的命數條黏在上面，也不要被它擋住
+    const top = (topbar ? topbar.getBoundingClientRect().bottom : 0) + (stuck ? stuck.offsetHeight : 0);
     const by = Math.min(r.bottom + 16 - bottom, r.top - top - 16);
     if (by > 0) window.scrollBy({ top: by, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
@@ -596,9 +597,7 @@
     await reveal([usedP], 1500);                                         // 你拿出了……（敘述，直接出現）
     await reveal([line], 600); speak(); await typeText(lineP, log.reply, log.field); // 妖怪的反應（打字機）
     await sleep(1600);
-    const smooth = reducedMotion() ? 'auto' : 'smooth';
-    layout.querySelector('.battle-meters').scrollIntoView({ block: 'center', behavior: smooth });
-    await sleep(1300);
+    await sleep(600); // 命數條一直黏在畫面上方，不用再捲過去
     layout.classList.add('dimming'); document.body.classList.add('dimmed');   // 血量條變化時，畫面其他地方變暗
     for (const hit of hits) { if (!layout.isConnected) break; await hit(); }
     layout.classList.remove('dimming'); document.body.classList.remove('dimmed');

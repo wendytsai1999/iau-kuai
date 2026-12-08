@@ -300,6 +300,9 @@ function topBar({ inLevel = false, onLeave = null, map = null } = {}) {
       soundButton(),
       el('button', { class: 'tool', onclick: clearRecord }, '清除紀錄'))));
   cornerButtons(inLevel ? onLeave : map);
+  /* 工具列的高度（手機會變兩行）存成 --topbar-h，讓黏在它下面的東西（執念力場的命數條）知道要停在哪 */
+  const bar = document.querySelector('.topbar');
+  new ResizeObserver(() => document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`)).observe(bar);
 }
 
 /* Sound files live in share-sound/. Any file that isn't there is simply skipped.

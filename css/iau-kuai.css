@@ -307,3 +307,20 @@ body.dimmed .bg, body.dimmed-talk .bg, body.dimmed-talk #stage { filter: brightn
 .grandma-words .diary-page { margin: 0 0 1rem; }
 /* 挑裝備：說明要挑幾件 */
 .shop-hint { color: var(--paper2); margin: .2rem 0 1rem; }
+
+/* 立繪：一個視窗內只看到半身，往下滑才看到全身（電腦版）。
+   立繪放大到約兩個視窗高、不再黏在畫面上；比左欄寬的部分（透明的地方）往兩邊超出去，壓在對話區下面。
+   對話區改成靠上，不會被長長的立繪推到下面。手機版維持原本的大小。 */
+@media (min-width: 761px) {
+  .talk-layout { align-items: start; }
+  .stand { position: relative; top: 0; display: flex; justify-content: center; z-index: 0; }
+  .stand .full:not(.missing) { height: min(calc((100vh - 60px) * 1.8), 2000px); width: calc(min(calc((100vh - 60px) * 1.8), 2000px) * 2 / 3); flex: none; }
+  .talk, .battle .talk { position: relative; z-index: 1; align-self: start; padding-top: clamp(1rem, 6vh, 4rem); }
+  .battle .talk { padding-top: 0; } /* 執念力場上面已經有命數條 */
+}
+
+/* 執念力場：命數條和執念條一直黏在上方工具列下面，往下捲也看得到 */
+.battle-meters {
+  position: sticky; top: var(--topbar-h, 58px); z-index: 15;
+  padding: .6rem 0; background: linear-gradient(#08070bf0 70%, #08070b00);
+}
