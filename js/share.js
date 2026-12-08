@@ -92,7 +92,7 @@ Object.entries(SHARE_PICS).forEach(([name, file]) => {
 /* 右下「加快」開關：打開時所有等待、打字機、翻頁都變成 1/4 的時間（記在瀏覽器裡，下次還是開著） */
 const FAST_KEY = 'iaukuai-fast';
 const isFast = () => localStorage.getItem(FAST_KEY) === '1';
-const pace = ms => isFast() ? ms / 4 : ms * .85; // 普通速度也比原本寫的時間快一點
+const pace = ms => isFast() ? ms / 4 : ms * .7; // 普通速度也比原本寫的時間快一些（打字一起變快）
 document.documentElement.classList.toggle('fast', isFast());
 const sleep = ms => new Promise(r => setTimeout(r, pace(ms)));
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -172,14 +172,17 @@ function text(v, field = '') {
 
 /* 日記的一頁 = 日記紙（diary-page.webp，沒放時是矩形）＋ 上面的半透明白色遮罩寫字 */
 const diaryPage = (...kids) => el('div', { class: 'diary-box diary-page' }, el('div', { class: 'diary-mask' }, ...kids));
+/* 日記類的長文字一句一行：句號、問號、驚嘆號（連同後面的引號）後面換行，標點才不會剛好排成一直列 */
+const sentenceLines = v => String(v).replace(/([。！？]+[」』）]*)(?=[^\n」』）。！？])/g, '$1\n');
+const diaryText = (v, field) => (v === undefined || v === null || v === '' || isTodo(v)) ? text(v, field) : text(sentenceLines(v), field);
 /* 頁碼：第 1–14 頁是 data/list.json 由上到下的妖怪，後面接阿嬤的體悟（第 15–17 頁） */
 const pageOf = {}, pageNo = n => n ? el('span', { class: 'page-no' }, `第 ${n} 頁`) : null;
 /* 找回的妖怪日記頁，整頁都是阿嬤寫的：
    好妖、中立 = 上面是原本塗抹過、一直看得到的那段（規則段落，紙色深、留著淡淡墨漬）＋ 下面是這次找回的「和阿嬤的故事」（紙色亮）；
    壞妖整頁被撕掉，整頁都是找回的 */
 const yokaiPage = (d, heading) => diaryPage(pageNo(pageOf[d.id]), heading,
-  d.faction !== 'bad' && d.ruleText ? el('div', { class: 'page-old' }, el('p', {}, text(d.ruleText))) : null,
-  el('div', { class: 'page-new' }, el('p', {}, text(d.grandmaStory, 'grandmaStory'))));
+  d.faction !== 'bad' && d.ruleText ? el('div', { class: 'page-old' }, el('p', {}, diaryText(d.ruleText))) : null,
+  el('div', { class: 'page-new' }, el('p', {}, diaryText(d.grandmaStory, 'grandmaStory'))));
 
 /* 阿嬤的照片：夾在最後那封信的最上面（收回全部銅錢才有）。
    share-img/grandma-photo.webp 還沒畫好之前，先是一個空的相框。 */
@@ -193,7 +196,7 @@ function grandmaPhoto() {
 }
 /* 阿嬤故事的一頁；最後一封信夾著照片 */
 function grandmaPage(grandma, s) {
-  const page = diaryPage(pageNo(grandma.stories.indexOf(s) + 1 + (Object.keys(pageOf).length || 14)), el('h4', {}, s.title), el('p', {}, text(s.text)));
+  const page = diaryPage(pageNo(grandma.stories.indexOf(s) + 1 + (Object.keys(pageOf).length || 14)), el('h4', {}, s.title), el('p', {}, diaryText(s.text)));
   if (s === grandma.stories.at(-1)) page.firstChild.prepend(grandmaPhoto());
   return page;
 }
@@ -214,7 +217,7 @@ function rulesSpread(general, title, specific, heading, mark) {
 function smudge(v) {
   if (v === undefined || v === null || v === '' || isTodo(v)) return text(v, 'ruleText');
   const f = document.createDocumentFragment();
-  [...String(v)].forEach((c, i) => {
+  [...sentenceLines(v)].forEach((c, i) => {
     if (c === '\n') f.append(el('br'));
     else if (i % 9 === 4 && !/[，。、「」：；！？（）]/.test(c)) f.append(el('span', { class: 'blot' }, c));
     else f.append(c);

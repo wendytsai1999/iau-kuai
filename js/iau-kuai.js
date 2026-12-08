@@ -258,9 +258,9 @@
     const btn = el('button', { class: 'btn primary pending', onclick: () => { playIntro = true; go('talk'); } }, '往前走');
     const screen = el('div', { class: 'inner arrive' }, el('div', { class: 'trace' }, box, panel), btn);
     $('screen-arrive').replaceChildren(screen);
-    await sleep(600);
-    await reveal([box], 1600);
-    await reveal([panel], 1600);
+    await sleep(400);
+    await reveal([box], 1000);
+    await reveal([panel], 1000);
     if (screen.isConnected) await showStartAnger(); // 反反：抵達時怒氣條才漲到起始怒氣
     if (screen.isConnected) await reveal([btn], 0);
   }
@@ -366,7 +366,7 @@
     const said = won ? q.options[S.answers[0]?.i] : lastWrong; // 妖怪回應的是哪一個選項
     if (won) { // 答對：妖怪的回應 →（好妖）阿嬤的話 → 收服
       replyP = said?.reply ? el('p', { class: 'reply-text' }, text(said.reply)) : null;
-      after = [Y.faction === 'good' ? diaryPage(el('h4', {}, '阿嬤的話'), el('p', {}, text(Y.grandmaWords, 'grandmaWords'))) : null,
+      after = [Y.faction === 'good' ? diaryPage(el('h4', {}, '阿嬤的話'), el('p', {}, diaryText(Y.grandmaWords, 'grandmaWords'))) : null,
         el('button', { class: 'btn primary', onclick: () => go('capture') }, `成功找回${N}日記頁`)].filter(Boolean);
       reply = el('div', { class: 'reply grandma-words', tabindex: '-1', 'aria-label': '妖怪的反應' }, replyP, ...after);
     } else if (lastWrong) {
@@ -534,7 +534,8 @@
       const win = S.result === '收服';
       const endText = win ? `${N}放下了執念。` : `${N}的執念還是比你的命數重，你收服不了他。`; // 輸贏 = 最後一回合後命數和執念比大小
       const endP = el('p', {}, endText), endLine = el('div', { class: 'line' }, endP);
-      const after = win ? el('button', { class: 'btn primary', onclick: () => go('capture') }, `成功找回${N}日記頁`) : el('p', {}, '回到地圖後可以再挑戰一次。');
+      const after = win ? el('button', { class: 'btn primary', onclick: () => go('capture') }, `成功找回${N}日記頁`)
+        : el('div', {}, el('p', {}, '回到地圖後可以再挑戰一次。'), el('button', { class: 'btn primary', onclick: () => leaveLevel(false) }, '回地圖頁'));
       talk.append(el('p', { class: 'step-no' }, '執念力場結束'), endLine, after);
       const endNo = talk.querySelector('.step-no');
       if (battleIntro) (async () => {           // 剛打完：「執念力場結束」和結果一起出現，再出現按鈕
@@ -648,7 +649,7 @@
         el('div', {},
           yokaiPage(Y, el('h4', {}, '阿嬤和妖怪們')),
           el('p', { class: 'got-coin' }, el('span', { class: 'coin big' }), `${N}交出了阿嬤留下的銅錢。你已經收回 ${coins} 枚。`),
-          el('a', { class: 'btn primary back-hunt', href: 'map.html' }, '回到地圖繼續尋妖')))));
+          el('a', { class: 'btn primary back-hunt', href: 'map.html' }, coins >= 14 ? '回到地圖' : '回到地圖繼續尋妖')))));
     /* 收服的當下：彈窗左右對開，左邊圖卡、右邊這隻妖怪和阿嬤的故事；關掉後，湊滿 3／6／14 枚就接著跳阿嬤的故事 */
     if (!S.capturePopped) {
       S.capturePopped = true; save();

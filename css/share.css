@@ -161,9 +161,9 @@ html:not(.has-diary-flip-img) .flipping::after {
 /* 橫式日記紙用在撕掉的一頁、故事、日記按鈕和結局。 */
 .diary-page { margin: 1rem 0; text-align: left; }
 .diary-box.diary-page { background: #e6d8bb; border: 1px solid #8a7454; box-shadow: 0 1.2rem 2.5rem #000a; }
-.has-diary-page-wide-img .diary-box.diary-page {
-  aspect-ratio: 16 / 9; background: var(--diary-page-wide-img) center / cover no-repeat;
-  border: 0; box-shadow: none; padding: 7% 7% 7% 9%; filter: drop-shadow(0 .8rem 1.2rem #000a);
+.has-diary-page-wide-img .diary-box.diary-page { /* 紙的高度跟著字走：字少（像「阿嬤的話」）紙就矮，不會下面空一大塊 */
+  background: var(--diary-page-wide-img) center / 100% 100% no-repeat;
+  border: 0; box-shadow: none; padding: 5.5% 7% 5.5% 9%; filter: drop-shadow(0 .8rem 1.2rem #000a);
 }
 .diary-page .diary-mask { padding: 1.2rem 1.4rem; line-height: 1.9; }
 .diary-page h3, .diary-page h4 { margin: 0 0 .4rem; color: var(--red); font-family: var(--serif); letter-spacing: .15em; }
@@ -351,7 +351,7 @@ body.photo-dim::after { opacity: .6; }
 .capture-spread .diary-page { margin: 0; }
 @media (max-width: 760px) { .capture-spread { grid-template-columns: 1fr; gap: 1rem; } }
 /* 日記上的長文：靠左、左右切齊，標點不會散在中間 */
-.diary-page p { text-align: justify; text-justify: inter-character; }
+.diary-page p { text-align: left; } /* 日記一句一行，靠左對齊就好；左右對齊會把換行前那行的字距拉開 */
 /* 好妖、中立的規則日記右頁：一段話 */
 .rules-page .rule-text { margin: 0; text-align: left; font-size: .88em; line-height: 1.65; letter-spacing: .02em; }
 /* 好妖、中立那頁被塗抹、弄髒：幾塊墨漬疊在字上，零星幾個字暈開，但整段還讀得出來 */

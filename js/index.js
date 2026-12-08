@@ -103,6 +103,7 @@
     $('ending').classList.toggle('hidden', !on);
     if (!on) return;
     const coins = getProgress().captured.length;
+    $('ending-map').textContent = coins >= shared.list.length ? '回到地圖' : '回到地圖繼續尋妖'; // 還沒尋完就提醒還能繼續
     const box = $('ending-body'); box.replaceChildren(el('p', {}, `你收回了 ${coins} 枚銅錢。`));
     /* 左右對開：左邊阿嬤自己的故事，右邊收服的妖怪們 */
     const left = el('div', {}, el('h3', {}, '阿嬤的體悟'));
