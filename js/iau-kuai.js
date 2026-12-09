@@ -91,6 +91,7 @@
   }
 
   /* screens */
+  let screenNow = null;
   const ORDER = ['arrive', 'talk', 'review', 'shop', 'battle', 'capture'];
   const furthest = () => S.result === '收服' ? 'capture' : S.bag ? 'battle' : S.points !== null ? 'shop' : 'talk';
   function show() {
@@ -98,6 +99,7 @@
     if (want === 'arrive' && Y.faction === 'neutral') { want = 'talk'; if (!S.wrong.length) playIntro = true; } // 中立沒有阿嬤的痕跡，直接進題目
     if (ORDER.indexOf(want) > ORDER.indexOf(furthest())) want = furthest();
     if (S.fighting && ORDER.indexOf(want) < ORDER.indexOf('battle')) want = S.result === '收服' ? 'capture' : 'battle';
+    screenNow = want; // 實際顯示的畫面（網址的 # 不一定是它：中立直接進題目、重新整理時網址沒有 #）
     document.querySelectorAll('.screen').forEach(e => e.classList.toggle('on', e.id === `screen-${want}`));
     if (want === 'talk' && S.q < (Y.dialogue || []).length) setTalkBg();
     else if (simple) setBg(settings.backgrounds.captureSimple || 'bg-q1.webp', '收服背景'); // 好妖、中立沒有執念力場的背景
@@ -232,14 +234,14 @@
     relicLabel.textContent = r ? `使用${r.name}` : '';
     let can = false;
     if (r && !S.relicUsed && S.points === null) {
-      if (r.id === 'mingpan') can = hash() === 'talk' && !S.answered && !S.result;
+      if (r.id === 'mingpan') can = screenNow === 'talk' && !S.answered && !S.result;
       if (r.id === 'radio') can = !S.result;
       if (r.id === 'amulet') can = !simple && S.anger > 0; // 好妖、中立沒有怒氣，平安符沒有作用
     }
     b.disabled = !can;
     b.classList.toggle('ready', can);
     b.classList.toggle('glow', !!r && !S.relicUsed);
-    b.classList.toggle('hidden', !r || S.relicUsed || hash() !== 'talk'); // 用掉就從畫面上消失
+    b.classList.toggle('hidden', !r || S.relicUsed || screenNow !== 'talk'); // 用掉就從畫面上消失
   }
   /* 遺物按鈕浮在畫面右下（返回地圖上面），還沒用掉之前一直發光 */
   const relicLabel = el('span', { class: 'relic-float-label' });
