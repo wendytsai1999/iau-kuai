@@ -35,8 +35,7 @@ const FIELDS = {
   neutral: ['名字', '地點', '陣營', '規則段落', '對話', '和阿嬤的故事', '圖卡'],
   bad:     ['名字', '地點', '陣營', '阿嬤的痕跡', '專屬規則', '對話', '故事複習', '決戰', '和阿嬤的故事', '圖卡']
 };
-const CARD_FIELDS = ['MBTI', '傳說', '出處']; // 再加「文化脈絡」或「補充說明」其中一個（標題由填表的人選）
-const CARD_TITLES = ['文化脈絡', '補充說明'];
+const CARD_FIELDS = ['MBTI', '傳說', '文化脈絡', '補充說明', '出處']; // 「文化脈絡」「補充說明」兩欄都要有，內容可以空著（空的就不顯示）
 const BATTLE_FIELDS = ['兩句話', '本命裝備', '有效裝備', '用錯裝備時'];
 
 /* Check one yokai. listFaction = data/list.json 寫的陣營（中文）。Returns { errors, unfilled } */
@@ -56,10 +55,8 @@ function checkYokai(raw, listFaction) {
   if (listFaction !== zhFaction) err(`陣營對不起來：data/list.json 寫「${listFaction}」，這個檔案寫「${zhFaction}」`);
   exact(Object.keys(raw), FIELDS[f], '');
   if (raw['圖卡'] && typeof raw['圖卡'] === 'object') {
-    const keys = Object.keys(raw['圖卡']), titles = keys.filter(k => CARD_TITLES.includes(k));
-    exact(keys.filter(k => !CARD_TITLES.includes(k)), CARD_FIELDS, '「圖卡」裡');
-    if (!titles.length) err('「圖卡」裡少了「文化脈絡」或「補充說明」（內容可以空著）');
-    if (titles.length > 1) err('「圖卡」裡的「文化脈絡」和「補充說明」只能留一個');
+    exact(Object.keys(raw['圖卡']), CARD_FIELDS, '「圖卡」裡');
+    ['文化脈絡', '補充說明'].forEach(k => { const v = raw['圖卡'][k]; if (v !== undefined && v !== null && typeof v !== 'string') err(`「圖卡 › ${k}」要是文字`); });
   }
 
   need(d.name, '名字'); need(d.place, '地點'); need((d.card || {}).legend, '圖卡 › 傳說'); need(d.grandmaStory, '和阿嬤的故事');

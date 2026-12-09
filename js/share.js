@@ -21,7 +21,7 @@ const sampleData = {};
    「違反第幾條」跟著自己的題目走，不借 */
 function fillFromSample(value, sample, key = '', inOption = false) {
   if (key === 'ruleNo') return value;
-  const optional = key === 'scene' || key === 'knowledge' || (inOption && key === 'reply');
+  const optional = key === 'scene' || key === 'knowledge' || key === 'extra' || (inOption && key === 'reply');
   if (optional ? value === undefined : blank(value)) return sample ?? value;
   if (Array.isArray(value)) return value.map((item, index) => fillFromSample(item, sample?.[index]));
   if (value && typeof value === 'object' && sample && typeof sample === 'object') {
@@ -444,7 +444,8 @@ function drawCard(d, id) {
   const back = el('div', { class: 'face back' },
     el('h3', {}, d.name),
     ...section('傳說', c.legend),
-    ...(blank(c.knowledge) ? [] : section(c.knowledgeTitle || '文化脈絡', c.knowledge)), // 可空：沒寫就不顯示；標題是「文化脈絡」或「補充說明」
+    ...(blank(c.knowledge) ? [] : section('文化脈絡', c.knowledge)), // 可空：沒寫就整段不顯示
+    ...(blank(c.extra) ? [] : section('補充說明', c.extra)),         // 可空：沒寫就整段不顯示
     ...section('出處', c.source));
   const card = el('div', { class: 'card', tabindex: 0 }, el('div', { class: 'card-body' }, front, back));
   card.addEventListener('click', () => card.classList.toggle('flipped'));

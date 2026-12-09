@@ -8,7 +8,7 @@
     '阿嬤的痕跡': 'trace', '專屬規則': 'rules', '規則段落': 'ruleText', '對話': 'dialogue', '場景': 'scene', '妖怪說': 'says', '選項': 'options',
     '回答': 'text', '類型': 'type', '妖怪反應': 'reply', '阿嬤的話': 'grandmaWords', '故事複習': 'review',
     '決戰': 'battle', '兩句話': 'lines', '本命裝備': 'itemMain', '有效裝備': 'itemGood', '用錯裝備時': 'uselessReply',
-    '和阿嬤的故事': 'grandmaStory', '圖卡': 'card', 'MBTI': 'mbti', '文化脈絡': 'knowledge', '出處': 'source', '違反第幾條': 'ruleNo'
+    '和阿嬤的故事': 'grandmaStory', '圖卡': 'card', 'MBTI': 'mbti', '文化脈絡': 'knowledge', '補充說明': 'extra', '出處': 'source', '違反第幾條': 'ruleNo'
   };
   /* 好妖、中立：段落 → 1 題（對／錯）；壞妖：專屬規則 → 3 題 → 故事複習 → 決戰 */
   const FACTION_ZH = { '好妖': 'good', '中立': 'neutral', '壞妖': 'bad' };
@@ -24,11 +24,6 @@
     if (!raw || typeof raw !== 'object') return raw;
     const d = convert(raw);
     if (FACTION_ZH[d.faction]) d.faction = FACTION_ZH[d.faction];
-    /* 圖卡第二段可以叫「文化脈絡」或「補充說明」，標題跟著顯示 */
-    if (d.card && typeof d.card === 'object') {
-      if (d.card['補充說明'] !== undefined && d.card.knowledge === undefined) { d.card.knowledge = d.card['補充說明']; d.card.knowledgeTitle = '補充說明'; }
-      else d.card.knowledgeTitle = '文化脈絡';
-    }
     (Array.isArray(d.dialogue) ? d.dialogue : []).forEach(q => (q && Array.isArray(q.options) ? q.options : []).forEach(o => { if (o && TYPE_ZH[o.type]) o.type = TYPE_ZH[o.type]; }));
     return d;
   }
