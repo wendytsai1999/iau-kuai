@@ -71,7 +71,7 @@ const SHARE_PICS = {
   diary: 'diary-upright.webp', 'diary-flip': 'diary-flip.gif', 'diary-torn': 'diary-torn.gif',
   'diary-page-wide': 'diary-page-wide.webp'
 };
-const DIARY_FLIP_MS = 3000; // 翻頁 GIF 播多久，兩個 GIF 都一樣長（12 格 × 0.25 秒）
+const DIARY_FLIP_MS = 1800; // 翻頁 GIF 等多久才出下一步（GIF 本身一輪 12 格 × 0.25 秒 = 3 秒，會繼續重播）
 const sharePicSize = {}; // GIF 的長寬，翻頁時框照這個比例
 const sharePicFound = {};
 Object.entries(SHARE_PICS).forEach(([name, file]) => {
@@ -91,9 +91,13 @@ Object.entries(SHARE_PICS).forEach(([name, file]) => {
 /* 右下「加快」開關：打開時所有等待、打字機、翻頁都變成 1/4 的時間（記在瀏覽器裡，下次還是開著） */
 const FAST_KEY = 'iaukuai-fast';
 const isFast = () => localStorage.getItem(FAST_KEY) === '1';
-const pace = ms => isFast() ? ms / 4 : ms; // 普通速度＝程式裡寫的時間（打字一起）
+const pace = ms => isFast() ? ms / 4 : ms; // 普通速度＝程式裡寫的時間
 document.documentElement.classList.toggle('fast', isFast());
-const sleep = ms => new Promise(r => setTimeout(r, pace(ms)));
+/* 動畫和動畫之間的停頓：程式裡寫的時間 × GAP（想再快就調小，1 = 原本的長度）。
+   打字機和翻頁 GIF 不受 GAP 影響，用 wait()。 */
+const GAP = 0.65;
+const wait = ms => new Promise(r => setTimeout(r, pace(ms)));
+const sleep = ms => wait(ms * GAP);
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /* Play a page-turning GIF on a diary box (.diary-sheet or .rules-book).
@@ -108,7 +112,7 @@ async function flipDiary(box, which = 'diary-flip') {
     const [w, h] = sharePicSize[which]; box.style.setProperty('--flip-ratio', `${w} / ${h}`);
   }
   box.classList.add('flipping');
-  await sleep(reducedMotion() ? 300 : DIARY_FLIP_MS);
+  await wait(reducedMotion() ? 300 : DIARY_FLIP_MS);
 }
 
 /* Typewriter: types text into target, one character at a time. Resolves when done.
@@ -121,7 +125,7 @@ async function typeText(target, value, field, speed = 45) {
   for (const ch of Array.from(String(value))) {
     if (typingRuns.get(target) !== run) return;
     target.append(ch === '\n' ? el('br') : ch);
-    await sleep(speed);
+    await wait(speed); // 打字速度不跟著 GAP 變
   }
 }
 
@@ -292,14 +296,22 @@ async function clearRecord() {
   if (ok) { resetAll(); location.href = 'index.html'; }
 }
 
+/* 開關（加快、音效）：滑動鈕＋ON／OFF 字樣；狀態記在 aria-checked，CSS 依它換樣式 */
+const switchParts = () => [el('span', { class: 'sound-switch', 'aria-hidden': 'true' }), el('span', { class: 'switch-state', 'aria-hidden': 'true' })];
+function setSwitch(b, on) {
+  b.setAttribute('aria-checked', String(on));
+  b.querySelector('.switch-state').textContent = on ? 'ON' : 'OFF';
+}
+
 /* 右下角：「加快」滑動開關＋「地圖頁」按鈕（map: 按下去要做的事；null = 不放這顆，例如地圖頁本身） */
 function cornerButtons(map) {
-  const fast = el('button', { class: 'btn small corner-switch', role: 'switch', 'aria-checked': String(isFast()) },
-    '加快', el('span', { class: 'sound-switch', 'aria-hidden': 'true' }));
+  const fast = el('button', { class: 'btn small corner-switch', role: 'switch' },
+    '加快', ...switchParts());
+  setSwitch(fast, isFast());
   fast.addEventListener('click', () => {
     const on = !isFast();
     localStorage.setItem(FAST_KEY, on ? '1' : '0');
-    fast.setAttribute('aria-checked', String(on));
+    setSwitch(fast, on);
     document.documentElement.classList.toggle('fast', on);
   });
   const box = el('div', { class: 'corner', id: 'corner' }, fast,
@@ -342,11 +354,8 @@ function soundButton() {
   const KEY = 'iaukuai-sound';
   const audio = new Audio(); audio.preload = 'none'; audio.src = `${SOUND_DIR}bgm.mp3`; audio.loop = true; audio.volume = .5;
   const b = el('button', { class: 'tool sound', role: 'switch', 'aria-label': '音效' },
-    '音效',
-    el('span', { class: 'sound-switch', 'aria-hidden': 'true' }));
-  function updateSoundLabel(on) {
-    b.setAttribute('aria-checked', String(on));
-  }
+    '音效', ...switchParts());
+  const updateSoundLabel = on => setSwitch(b, on);
   const set = on => { localStorage.setItem(KEY, on ? '1' : '0'); updateSoundLabel(on); if (on) audio.play().catch(() => {}); else audio.pause(); };
   b.addEventListener('click', () => set(localStorage.getItem(KEY) !== '1'));
   updateSoundLabel(soundOn());

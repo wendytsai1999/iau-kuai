@@ -288,6 +288,14 @@ button.tool:hover { background: #29212a; color: var(--paper); }
 .sound[aria-checked="true"] .sound-switch { background: #665541; border-color: var(--gold2); }
 .sound[aria-checked="true"] .sound-switch::after { transform: translateX(.94rem); background: #fff0cc; }
 @media (prefers-reduced-motion: reduce) { .sound-switch::after { transition: none; } }
+/* 開關的 ON／OFF：關著整顆灰暗，開著是亮金色 */
+.switch-state { min-width: 2.1em; font: 700 .72rem / 1 var(--serif); letter-spacing: .06em; text-align: left; }
+:is(.sound, .corner-switch)[aria-checked="false"] { color: var(--grey); }
+:is(.sound, .corner-switch)[aria-checked="false"] .switch-state { opacity: .75; }
+:is(.sound, .corner-switch)[aria-checked="true"] { color: #fff0cc; }
+:is(.sound, .corner-switch)[aria-checked="true"] .switch-state { color: var(--gold); text-shadow: 0 0 .45rem #e3c98f90; }
+.corner-switch[aria-checked="true"] { border-color: var(--gold); background: #2a2119; }
+.sound[aria-checked="true"] { background: #2a2119; }
 
 /* card collection popup */
 .popup:has(.cards-pop) { max-width: 760px; }
