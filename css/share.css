@@ -253,6 +253,10 @@ html:not(.has-diary-flip-img) .flipping::after {
 .corner { position: fixed; right: var(--hud-inset, clamp(.85rem, 3vw, 2.8rem)); bottom: 1.15rem; z-index: 31; display: flex; gap: .6rem; align-items: center; }
 .corner .btn { display: inline-flex; align-items: center; gap: .55rem; padding: .6rem .9rem; border-radius: .35rem; color: var(--gold); box-shadow: 0 .5rem 1.5rem #0008; }
 .corner .return-map span { font-size: 1.35em; line-height: 1; }
+/* 開場的 SKIP：動畫播的時候才能按，等玩家按下一步時反灰 */
+.corner .skip { letter-spacing: .12em; }
+.corner .skip span { font-size: 1.2em; line-height: 1; }
+.corner .skip:disabled { color: var(--grey); opacity: .45; cursor: default; box-shadow: none; }
 .corner-switch[aria-checked="true"] .sound-switch { background: #665541; border-color: var(--gold2); }
 .corner-switch[aria-checked="true"] .sound-switch::after { transform: translateX(.94rem); background: #fff0cc; }
 /* 加快：淡入、條的移動也一起變快（等待時間由 share.js pace() 縮短） */

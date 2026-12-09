@@ -91,12 +91,29 @@ Object.entries(SHARE_PICS).forEach(([name, file]) => {
 /* 右下「加快」開關：打開時所有等待、打字機、翻頁都變成 1/4 的時間（記在瀏覽器裡，下次還是開著） */
 const FAST_KEY = 'iaukuai-fast';
 const isFast = () => localStorage.getItem(FAST_KEY) === '1';
-const pace = ms => isFast() ? ms / 4 : ms; // 普通速度＝程式裡寫的時間
+/* SKIP（開場右下）：skipAnimations() 讓正在等的、正在打的字、正在跑的動畫立刻做完；
+   endSkip() 之前新的等待和動畫也都是 0 秒（一段動畫跑完再呼叫 endSkip） */
+let skipping = false;
+const pendingWaits = new Set();
+const pace = ms => skipping ? 0 : isFast() ? ms / 4 : ms; // 普通速度＝程式裡寫的時間
 document.documentElement.classList.toggle('fast', isFast());
 /* 動畫和動畫之間的停頓：程式裡寫的時間 × GAP（想再快就調小，1 = 原本的長度）。
    打字機和翻頁 GIF 不受 GAP 影響，用 wait()。 */
 const GAP = 0.65;
-const wait = ms => new Promise(r => setTimeout(r, pace(ms)));
+const wait = ms => new Promise(r => {
+  if (skipping) return r();
+  const done = () => { clearTimeout(t); pendingWaits.delete(done); r(); };
+  const t = setTimeout(done, pace(ms));
+  pendingWaits.add(done);
+});
+function skipAnimations() {
+  skipping = true;
+  [...pendingWaits].forEach(done => done());
+  document.getAnimations().forEach(a => { // 一直重播的（發光、抖動）不能跳到結尾，跳過
+    try { if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish(); } catch (e) {}
+  });
+}
+const endSkip = () => { skipping = false; };
 const sleep = ms => wait(ms * GAP);
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -122,8 +139,11 @@ async function typeText(target, value, field, speed = 45) {
   const run = {}; typingRuns.set(target, run);
   target.replaceChildren();
   if (blank(value) || reducedMotion()) { target.append(text(value, field)); return; }
-  for (const ch of Array.from(String(value))) {
+  const chars = Array.from(String(value));
+  for (let i = 0; i < chars.length; i++) {
     if (typingRuns.get(target) !== run) return;
+    if (skipping) { chars.slice(i).forEach(c => target.append(c === '\n' ? el('br') : c)); return; } // SKIP：剩下的字一次出現
+    const ch = chars[i];
     target.append(ch === '\n' ? el('br') : ch);
     await wait(speed); // 打字速度不跟著 GAP 變
   }
@@ -304,7 +324,8 @@ function setSwitch(b, on) {
 }
 
 /* 右下角：「加快」滑動開關＋「地圖頁」按鈕（map: 按下去要做的事；null = 不放這顆，例如地圖頁本身） */
-function cornerButtons(map) {
+/* skip = 開場才有的 SKIP（跳過這一段動畫）要做的事；沒給就不放 */
+function cornerButtons(map, skip) {
   const fast = el('button', { class: 'btn small corner-switch', role: 'switch' },
     '加快', ...switchParts());
   setSwitch(fast, isFast());
@@ -314,14 +335,15 @@ function cornerButtons(map) {
     setSwitch(fast, on);
     document.documentElement.classList.toggle('fast', on);
   });
-  const box = el('div', { class: 'corner', id: 'corner' }, fast,
+  const skipBtn = skip ? el('button', { class: 'btn small skip', id: 'skip', disabled: true, onclick: skip, 'aria-label': '跳過這一段動畫' }, 'SKIP', el('span', { 'aria-hidden': 'true' }, '»')) : null;
+  const box = el('div', { class: 'corner', id: 'corner' }, fast, skipBtn,
     map ? el('button', { class: 'btn small return-map', onclick: map }, '地圖頁', el('span', { 'aria-hidden': 'true' }, '›')) : null);
   document.body.append(box);
   return box;
 }
 
 /* Shared game controls. map = 右下「地圖頁」按鈕按下去要做的事（關卡裡會先問；開場直接去地圖） */
-function topBar({ inLevel = false, onLeave = null, map = null } = {}) {
+function topBar({ inLevel = false, onLeave = null, map = null, skip = null } = {}) {
   const p = getProgress();
   let shared = null;
   const need = async () => shared || (shared = await loadShared());
@@ -333,7 +355,7 @@ function topBar({ inLevel = false, onLeave = null, map = null } = {}) {
       el('span', { class: 'tool coins', title: '收回的銅錢' }, el('span', { class: 'coin', 'aria-hidden': 'true' }), el('span', { id: 'coin-count' }, `${p.captured.length}/14`)),
       soundButton(),
       el('button', { class: 'tool', onclick: clearRecord }, '清除紀錄'))));
-  cornerButtons(inLevel ? onLeave : map);
+  cornerButtons(inLevel ? onLeave : map, skip);
   /* 工具列的高度（手機會變兩行）存成 --topbar-h，讓黏在它下面的東西（執念力場的命數條）知道要停在哪 */
   const bar = document.querySelector('.topbar');
   new ResizeObserver(() => document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`)).observe(bar);
