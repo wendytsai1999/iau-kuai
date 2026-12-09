@@ -340,10 +340,26 @@ function topBar({ inLevel = false, onLeave = null, map = null } = {}) {
 }
 
 /* Sound files live in share-sound/. Any file that isn't there is simply skipped.
-   bgm.mp3 = background music (loops), click.mp3 = buttons, jiaobei.mp3 = 擲筊, wrong.mp3 = broke a rule, capture.mp3 = captured.
-   The ♪ button turns all of them on/off and is remembered. */
+   背景音樂（循環播放）：bgm-home.mp3 = 開場到地圖（主畫面音樂_2）、bgm-yokai.mp3 = 進關卡遇妖（遇妖音樂_1）、
+   bgm-battle.mp3 = 壞妖的執念力場，含結算、商店、戰鬥（遇妖音樂_3）。
+   click.mp3 = buttons, jiaobei.mp3 = 擲筊, wrong.mp3 = broke a rule, capture.mp3 = captured.
+   The 音效 switch turns all of them on/off and is remembered. */
 const SOUND_DIR = 'share-sound/';
 const soundOn = () => localStorage.getItem('iaukuai-sound') === '1';
+const BGM_FILES = { home: 'bgm-home', yokai: 'bgm-yokai', battle: 'bgm-battle' };
+const bgm = new Audio(); bgm.preload = 'none'; bgm.loop = true; bgm.volume = .5;
+let bgmTrack = 'home'; // 沒換的頁面（開場、地圖）就是 home
+function playBgm() {
+  const src = `${SOUND_DIR}${BGM_FILES[bgmTrack]}.mp3`;
+  if (!bgm.src.endsWith(src)) bgm.src = src;
+  bgm.play().catch(() => {});
+}
+/* 換背景音樂（同一首就繼續播，不從頭開始） */
+function setBgm(track) {
+  if (track === bgmTrack) return;
+  bgmTrack = track;
+  if (soundOn() && bgm.src) playBgm(); // 還沒開始播過的（等第一次點畫面）就只記下來
+}
 function sfx(name) {
   if (!soundOn()) return;
   const a = new Audio(`${SOUND_DIR}${name}.mp3`); a.volume = .7;
@@ -352,14 +368,13 @@ function sfx(name) {
 document.addEventListener('click', e => { if (e.target.closest('button, .btn')) sfx('click'); });
 function soundButton() {
   const KEY = 'iaukuai-sound';
-  const audio = new Audio(); audio.preload = 'none'; audio.src = `${SOUND_DIR}bgm.mp3`; audio.loop = true; audio.volume = .5;
   const b = el('button', { class: 'tool sound', role: 'switch', 'aria-label': '音效' },
     '音效', ...switchParts());
   const updateSoundLabel = on => setSwitch(b, on);
-  const set = on => { localStorage.setItem(KEY, on ? '1' : '0'); updateSoundLabel(on); if (on) audio.play().catch(() => {}); else audio.pause(); };
+  const set = on => { localStorage.setItem(KEY, on ? '1' : '0'); updateSoundLabel(on); if (on) playBgm(); else bgm.pause(); };
   b.addEventListener('click', () => set(localStorage.getItem(KEY) !== '1'));
   updateSoundLabel(soundOn());
-  if (localStorage.getItem(KEY) === '1') document.addEventListener('pointerdown', () => audio.play().catch(() => {}), { once: true });
+  if (localStorage.getItem(KEY) === '1') document.addEventListener('pointerdown', playBgm, { once: true }); // 瀏覽器要等玩家點過畫面才肯播
   return b;
 }
 

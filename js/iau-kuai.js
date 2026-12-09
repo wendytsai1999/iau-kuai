@@ -104,6 +104,7 @@
     if (want === 'talk' && S.q < (Y.dialogue || []).length) setTalkBg();
     else if (simple) setBg(settings.backgrounds.captureSimple || 'bg-q1.webp', '收服背景'); // 好妖、中立沒有執念力場的背景
     else setBg(settings.backgrounds[want] || 'bg-battle.webp', want === 'arrive' ? '抵達場景背景' : '執念力場背景');
+    setBgm(!simple && !['arrive', 'talk'].includes(want) ? 'battle' : 'yokai'); // 壞妖進執念力場（結算、商店、戰鬥、收服）換音樂；好妖、中立一直是遇妖音樂
     if (want !== 'arrive' && angerShown < 0) { angerShown = 0; S.startShown = true; save(); } // 沒經過抵達畫面就不播
     ({ arrive: drawArrive, talk: drawTalk, review: drawReview, shop: drawShop, battle: drawBattle, capture: drawCapture })[want]();
     $('bottombar').classList.toggle('hidden', simple || !['arrive', 'talk'].includes(want)); // 好妖、中立不顯示好感／怒氣和擲筊
