@@ -18,8 +18,9 @@
   const caught = y => progress.captured.includes(y.id);
 
   /* 有 share-img/map.webp 就用手繪地圖當底。銅錢用 share-img/coin-front.webp / coin-back.webp。 */
-  const probe = (src, ok, bad) => { const i = new Image(); i.onload = ok; if (bad) i.onerror = bad; i.src = src; };
-  probe('share-img/map.webp', () => { $('step-pick').style.backgroundImage = 'url("share-img/map.webp")'; $('step-pick').classList.add('has-bg'); });
+  const mapPic = new Image();
+  mapPic.onload = () => { $('step-pick').style.backgroundImage = `url("${mapPic.src}")`; $('step-pick').classList.add('has-bg'); };
+  mapPic.src = 'share-img/map.webp';
 
   /* 經緯度換成地圖座標，跟 share-img/map.svg 用同一種投影 */
   const k = Math.cos(23.7 * Math.PI / 180);

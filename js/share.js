@@ -18,9 +18,9 @@ const yokaiImage = (id, file) => `${yokaiDir(id)}img/${file}`;
 const sampleData = {};
 
 /* 還沒填 = 不見、空的或 null，就借範例妖怪的。例外：「場景」、選項的「妖怪反應」、圖卡的「文化脈絡」「補充說明」可以空著，空的就是空的；
-   「違反第幾條」跟著自己的題目走，不借 */
+   「違反第幾條」「立繪」跟著自己的題目和圖走，不借 */
 function fillFromSample(value, sample, key = '', inOption = false) {
-  if (key === 'ruleNo') return value;
+  if (key === 'ruleNo' || key === 'stand') return value;
   const optional = key === 'scene' || key === 'knowledge' || key === 'extra' || (inOption && key === 'reply');
   if (optional ? value === undefined : blank(value)) return sample ?? value;
   if (Array.isArray(value)) return value.map((item, index) => fillFromSample(item, sample?.[index]));
@@ -182,6 +182,7 @@ const sentenceLines = v => String(v).replace(/([。！？]+[」』）]*)(?=[^\n�
 const diaryText = (v, field) => blank(v) ? text(v, field) : text(sentenceLines(v), field);
 /* 頁碼：妖怪頁看 data/list.json 的「page」（沒寫就照由上到下的順序），後面接阿嬤的體悟（最後一頁之後，第 15–17 頁） */
 const pageOf = {}, pageNo = n => n ? el('span', { class: 'page-no' }, `日記第 ${n} 頁`) : null;
+const lastYokaiPage = () => Math.max(0, ...Object.values(pageOf)) || 14; // 阿嬤的體悟接在這頁後面
 /* 找回的妖怪日記頁，整頁都是阿嬤寫的：
    好妖、中立 = 上面是原本塗抹過、一直看得到的那段（規則段落，紙色深、留著淡淡墨漬）＋ 下面是這次找回的「和阿嬤的故事」（紙色亮）；
    壞妖整頁被撕掉，整頁都是找回的 */
@@ -209,7 +210,7 @@ function grandmaPhoto() {
 }
 /* 阿嬤故事的一頁；最後一封信夾著照片 */
 function grandmaPage(grandma, s) {
-  const page = diaryPage(pageNo(grandma.stories.indexOf(s) + 1 + (Math.max(0, ...Object.values(pageOf)) || 14)), el('h4', {}, s.title), el('p', {}, diaryText(s.text)));
+  const page = diaryPage(pageNo(lastYokaiPage() + grandma.stories.indexOf(s) + 1), el('h4', {}, s.title), el('p', {}, diaryText(s.text)));
   if (s === grandma.stories.at(-1)) page.firstChild.prepend(grandmaPhoto());
   return page;
 }
@@ -357,7 +358,8 @@ function topBar({ inLevel = false, onLeave = null, map = null, skip = null } = {
    click.mp3 = 按按鈕、jiaobei.mp3 = 擲筊、wrong.mp3 = 違反規則、capture.mp3 = 收服。
    「音效」開關一次開關全部，記在瀏覽器裡。 */
 const SOUND_DIR = 'share-sound/';
-const soundOn = () => localStorage.getItem('iaukuai-sound') === '1';
+const SOUND_KEY = 'iaukuai-sound';
+const soundOn = () => localStorage.getItem(SOUND_KEY) === '1';
 const BGM_FILES = { home: 'bgm-home', yokai: 'bgm-yokai', battle: 'bgm-battle' };
 const bgm = new Audio(); bgm.preload = 'none'; bgm.loop = true; bgm.volume = .5;
 let bgmTrack = 'home'; // 沒換的頁面（開場、地圖）就是 home
@@ -379,14 +381,12 @@ function sfx(name) {
 }
 document.addEventListener('click', e => { if (e.target.closest('button, .btn')) sfx('click'); });
 function soundButton() {
-  const KEY = 'iaukuai-sound';
   const b = el('button', { class: 'tool sound', role: 'switch', 'aria-label': '音效' },
     '音效', ...switchParts());
-  const updateSoundLabel = on => setSwitch(b, on);
-  const set = on => { localStorage.setItem(KEY, on ? '1' : '0'); updateSoundLabel(on); if (on) playBgm(); else bgm.pause(); };
-  b.addEventListener('click', () => set(localStorage.getItem(KEY) !== '1'));
-  updateSoundLabel(soundOn());
-  if (localStorage.getItem(KEY) === '1') document.addEventListener('pointerdown', playBgm, { once: true }); // 瀏覽器要等玩家點過畫面才肯播
+  const set = on => { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); setSwitch(b, on); if (on) playBgm(); else bgm.pause(); };
+  b.addEventListener('click', () => set(!soundOn()));
+  setSwitch(b, soundOn());
+  if (soundOn()) document.addEventListener('pointerdown', playBgm, { once: true }); // 瀏覽器要等玩家點過畫面才肯播
   return b;
 }
 
@@ -443,8 +443,10 @@ function drawCard(d, id) {
 }
 
 /* 收服的妖怪們的日記頁（讀不到的略過） */
-const capturedPages = async list => (await Promise.all(list.filter(y => getProgress().captured.includes(y.id))
-  .map(y => loadPlayableYokai(y.id).catch(() => null)))).filter(Boolean);
+async function capturedPages(list) {
+  const { captured } = getProgress();
+  return (await Promise.all(list.filter(y => captured.includes(y.id)).map(y => loadPlayableYokai(y.id).catch(() => null)))).filter(Boolean);
+}
 /* 日記頁太長時：先露出幾行，下面一顆「閱讀更多」，按了才展開。
    頁面要顯示出來才量得到高度，所以每次翻到這頁（check）、頁裡的插畫讀好時都重新量一次 */
 function readMore(page) {
@@ -490,7 +492,7 @@ const stuckPage = (no, line) => el('div', { class: 'diary-box diary-page stuck' 
      還翻不開的頁：第一張寫上一頁的 hint（一頁都還沒解鎖就寫 ending.notEnough），後面的寫 STUCK_MORE。
    右邊收服的妖怪們（照頁碼排）：一開始翻在 startId 那隻（沒給就第一頁）；一隻都沒有就寫 emptyRight */
 function diarySpread(grandma, coins, pages, { emptyRight = '還沒有找回妖怪的日記頁。', startId = null } = {}) {
-  const base = Math.max(0, ...Object.values(pageOf)) || 14;
+  const base = lastYokaiPage();
   const open = grandma.stories.filter(s => coins >= s.coins).length;
   const grandmaLeaves = grandma.stories.map((s, i) => ({ no: base + i + 1,
     page: coins >= s.coins ? grandmaPage(grandma, s)

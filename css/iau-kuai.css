@@ -104,7 +104,6 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
 .option .abc { font-family: var(--serif); color: var(--gold); flex: none; width: 1.6rem; border-right: 1px solid #665541ad; }
 .option > span:last-child { min-width: 0; text-wrap: pretty; }
 .reply { margin-top: 1.2rem; padding: 1rem 1.2rem; background: rgba(16,14,12,.8); border: 1px solid rgba(195,171,132,.2); }
-#screen-talk .reply { scroll-margin-bottom: 6.7rem; }
 .used { color: var(--paper2); }
 .hint { color: var(--paper2); font-size: .9rem; }
 
@@ -193,7 +192,6 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
 .backpack-pic { width: 106px; height: 106px; }
 .backpack-pic.missing { min-height: 0; }
 .inventory .bag { margin: 0; }
-#enter-battle { scroll-margin-bottom: 2.75rem; }
 .slot {
   width: 140px; min-height: 140px; border: 1px solid var(--edge); background: #100e16ee; color: var(--paper);
   display: flex; flex-direction: column; align-items: center; justify-content: center; padding: .6rem; gap: .3rem; font: inherit; text-align: center;

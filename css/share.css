@@ -75,6 +75,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .btn.small { padding: .35em 1em; font-size: .85rem; letter-spacing: .1em; }
 /* 主要按鈕（下一步、彈窗最下面那顆）一律置中；開場旁白框、結局、是／否彈窗裡並排的按鈕除外 */
 .btn.primary:not(.story-actions *, .cover-btns *, .row *) { display: block; width: fit-content; margin-inline: auto; }
+/* 遊戲裡對話區（.talk）的按鈕（下一步、準備進入執念力場、下一回合……）靠左，跟上面的文字對齊 */
+.talk .btn.primary { margin-inline: 0; }
 
 /* 區塊：黑底和米白底交替 */
 .band { padding: 14vh 0; }

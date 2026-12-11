@@ -39,7 +39,7 @@
   /* 關卡進度：每一步做完就存，重新整理會回到同一步。
      選項一按下去就算數，重新整理也不能反悔；只有「回地圖頁」會把這一趟作廢。 */
   const fresh = () => ({
-    id, favor: 0, anger: rollEffect === 'startAnger' && !simple ? startAnger : 0, q: 0, answered: false, answers: [], wrong: [],
+    id, faction: Y.faction, favor: 0, anger: rollEffect === 'startAnger' && !simple ? startAnger : 0, q: 0, answered: false, answers: [], wrong: [],
     order: (Y.dialogue || []).map(q => shuffle((q.options || []).map((_, i) => i))),
     relicUsed: false, mingpanOn: false, angerCancelled: false,
     points: null, hp: null, shopItems: null, cart: [], bag: null, fighting: false,
@@ -48,7 +48,7 @@
   let S = (() => {
     try {
       const s = JSON.parse(tripStore.getItem(KEY_LEVEL));
-      if (s && s.id === id && !preview && !s.coinTaken) return s;
+      if (s && s.id === id && s.faction === Y.faction && !preview && !s.coinTaken) return s;
     } catch (e) {}
     return fresh();
   })();
@@ -109,7 +109,7 @@
     ({ arrive: drawArrive, talk: drawTalk, review: drawReview, shop: drawShop, battle: drawBattle, capture: drawCapture })[want]();
     $('bottombar').classList.toggle('hidden', simple || !['arrive', 'talk'].includes(want)); // 好妖、中立不顯示好感／怒氣和擲筊
     updateBar();
-    window.scrollTo(0, 0);
+    toTop();
   }
   const go = s => { if (hash() === s) show(); else location.hash = s; };
   window.addEventListener('hashchange', show);
@@ -176,24 +176,12 @@
     .filter(v => !blank(v)).forEach(v => { new Image().src = pic(standFile(v)); });
   /* 一句一句出現：先把要出現的東西藏起來，再照順序一個一個淡入 */
   const hideAll = nodes => nodes.forEach(n => n && n.classList.add('pending'));
-  /* 剛出現的東西如果在畫面下面看不到（或被下方的好感／怒氣列、右下按鈕擋住），就自動往下捲到它（手機尤其需要）。
-     只往下捲；東西比畫面還高時，捲到它的頂端剛好在上方工具列下面為止。 */
-  function keepInView(n) {
-    const r = n.getBoundingClientRect();
-    if (!r.height) return;
-    const bar = $('bottombar'), topbar = document.querySelector('.topbar'), corner = $('corner');
-    const bottom = Math.min(bar && !bar.classList.contains('hidden') ? bar.getBoundingClientRect().top : innerHeight,
-      corner ? corner.getBoundingClientRect().top : innerHeight); // 也不要被右下的「加快」「地圖頁」擋住
-    const stuck = document.querySelector('.screen.on .battle-meters'); // 執念力場的命數條黏在上面，也不要被它擋住
-    const top = (topbar ? topbar.getBoundingClientRect().bottom : 0) + (stuck ? stuck.offsetHeight : 0);
-    const by = Math.min(r.bottom + 16 - bottom, r.top - top - 16);
-    if (by > 0) window.scrollBy({ top: by, behavior: reducedMotion() ? 'auto' : 'smooth' });
-  }
+  /* 畫面不會自己往下捲：每進一段新的（換畫面、下一題、下一回合）回到最上面，由玩家自己往下看 */
+  const toTop = () => window.scrollTo(0, 0);
   async function reveal(nodes, gap = 1000) {
     for (const n of nodes) {
       if (!n) continue;
       n.classList.remove('pending'); n.classList.add('appear');
-      keepInView(n);
       await sleep(reducedMotion() ? 0 : gap);
     }
   }
@@ -278,7 +266,7 @@
       const backPic = new Image(); backPic.alt = '';
       backPic.addEventListener('load', () => {
         tracePic.classList.add('front'); backPic.classList.add('back');
-        Object.assign(box, { tabIndex: 0 }); box.setAttribute('role', 'button');
+        box.tabIndex = 0; box.setAttribute('role', 'button');
         box.setAttribute('aria-label', '阿嬤留下的痕跡，點一下翻面');
         box.classList.add('flippable');
         box.replaceChildren(el('div', { class: 'trace-flip-body' }, tracePic, backPic), el('p', { class: 'flip-hint' }, '點一下翻面'));
@@ -353,10 +341,9 @@
       }
     };
   }
+  /* 鍵盤、讀屏的焦點移到剛出現的東西上（不捲動畫面） */
   function focusGameContent(target) {
-    if (!target) return;
-    target.focus({ preventScroll: true });
-    keepInView(target);
+    if (target) target.focus({ preventScroll: true });
   }
   /* 規則日記（違反規則、收音機）：標題（「日記上不是寫了嗎？」等）寫在日記本和遮罩外面、日記上方；
      日記、遮罩、規則一起出現 */
@@ -402,14 +389,14 @@
     if (!play && playIntro && !S.wrong.length && !S.result) play = 'intro';
     playIntro = false;
     const failed = S.result === '失敗', won = S.result === '收服';
-    const talk = talkScreen(q, 0, o => ({
-      lit: S.mingpanOn && o.type === 'correct' && !S.result, wrong: S.wrong.includes(o.i), picked: won && S.answers[0]?.i === o.i,
-      off: !!S.result || S.wrong.includes(o.i), pick: () => answerSimple(o) }), playing ? standShown : standAfter);
-    let reply = null, replyP = null, after = [];
     const lastWrong = q.options[S.wrong.at(-1)];
     const said = won ? q.options[S.answers[0]?.i] : lastWrong; // 妖怪回應的是哪一個選項
     const standAfter = said?.stand || q.stand;
     const playing = play === 'wrong' || play === 'right';      // 剛選完：立繪等妖怪反應出現才換
+    const talk = talkScreen(q, 0, o => ({
+      lit: S.mingpanOn && o.type === 'correct' && !S.result, wrong: S.wrong.includes(o.i), picked: won && S.answers[0]?.i === o.i,
+      off: !!S.result || S.wrong.includes(o.i), pick: () => answerSimple(o) }), playing ? standShown : standAfter);
+    let reply = null, replyP = null, after = [];
     if (won) { // 答對：妖怪的回應 →（好妖）阿嬤的話 → 收服
       replyP = said?.reply ? el('p', { class: 'reply-text' }, text(said.reply)) : null;
       after = [Y.faction === 'good' ? diaryPage(el('h4', {}, '阿嬤的話'), el('p', {}, diaryText(Y.grandmaWords, 'grandmaWords'))) : null,
@@ -452,7 +439,7 @@
   }
   function nextQ() {
     S.q++; S.answered = false; playIntro = true; save();
-    if (S.q >= (Y.dialogue || []).length) { calcPoints(); go('review'); } else { setTalkBg(); drawTalk(); }
+    if (S.q >= (Y.dialogue || []).length) { calcPoints(); go('review'); } else { setTalkBg(); drawTalk(); toTop(); }
   }
   function calcPoints() {
     if (S.points !== null) return;
@@ -462,7 +449,6 @@
     save();
   }
 
-  /* 故事複習 */
   /* 故事複習：日記、半透明白色遮罩、字和按鈕一起出現 */
   async function drawReview() {
     calcPoints();
@@ -606,7 +592,6 @@
       const lineText = (Y.battle.lines || [])[S.round];
       hideAll([...(intro === 'full' ? [meters, stand] : []), roundP, rageLine, hint, bagBox]);
       ragePs.replaceChildren();
-      window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
       await sleep(600);
       if (intro === 'full') await reveal([meters], 1500);               // 先血量條
       await reveal([roundP, rageLine, ...(intro === 'full' ? [stand] : [])], 0); // 第幾回合、妖怪名字、立繪一起出現
@@ -659,7 +644,7 @@
     S.round++;
     if (S.round >= B.rounds) S.result = S.playerHp > S.yokaiHp ? '收服' : '失敗';
     battleIntro = 'round';
-    save(); drawBattle();
+    save(); drawBattle(); toTop();
   }
 
   /* 收服：收下這隻的銅錢（只收一次）；回傳這次剛好湊滿枚數、解鎖的阿嬤故事 */
