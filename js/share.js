@@ -11,7 +11,7 @@ async function loadJSON(path) {
 const yokaiDir = id => `iau-kuai/${id}/`;
 const loadYokai = async id => Rules.norm(await loadJSON(`${yokaiDir(id)}${id}.json`));
 /* 每個陣營有一隻寫好的示範：其他同陣營的妖怪還沒填的欄位、還沒放的圖，都先借它的 */
-const SAMPLES = { good: 'lintoujie', neutral: 'hongyi-xiaonuhai', bad: 'yushan-xiaofeixia' };
+const SAMPLES = { good: 'maoyao', neutral: 'hongyi-xiaonuhai', bad: 'yushan-xiaofeixia' };
 const factionOf = {}; // 妖怪 id → good / neutral / bad（data/list.json 的「faction」，讀進 list 時填好）
 const sampleOf = id => SAMPLES[factionOf[id]] || SAMPLES.good;
 const yokaiImage = (id, file) => `${yokaiDir(id)}img/${file}`;
@@ -91,29 +91,12 @@ Object.entries(SHARE_PICS).forEach(([name, file]) => {
 /* 右下「加快」開關：打開時所有等待、打字機、翻頁都變成 1/4 的時間（記在瀏覽器裡，下次還是開著） */
 const FAST_KEY = 'iaukuai-fast';
 const isFast = () => localStorage.getItem(FAST_KEY) === '1';
-/* SKIP（開場右下）：skipAnimations() 讓正在等的、正在打的字、正在跑的動畫立刻做完；
-   endSkip() 之前新的等待和動畫也都是 0 秒（一段動畫跑完再呼叫 endSkip） */
-let skipping = false;
-const pendingWaits = new Set();
-const pace = ms => skipping ? 0 : isFast() ? ms / 4 : ms; // 普通速度＝程式裡寫的時間
+const pace = ms => isFast() ? ms / 4 : ms; // 普通速度＝程式裡寫的時間
 document.documentElement.classList.toggle('fast', isFast());
 /* 動畫和動畫之間的停頓：程式裡寫的時間 × GAP（想再快就調小，1 = 程式裡寫的長度）。
    打字機和翻頁 GIF 不受 GAP 影響，用 wait()。 */
 const GAP = 0.65;
-const wait = ms => new Promise(r => {
-  if (skipping) return r();
-  const done = () => { clearTimeout(t); pendingWaits.delete(done); r(); };
-  const t = setTimeout(done, pace(ms));
-  pendingWaits.add(done);
-});
-function skipAnimations() {
-  skipping = true;
-  [...pendingWaits].forEach(done => done());
-  document.getAnimations().forEach(a => { // 一直重播的（發光、抖動）不能跳到結尾，跳過
-    try { if (Number.isFinite(a.effect?.getComputedTiming().endTime)) a.finish(); } catch (e) {}
-  });
-}
-const endSkip = () => { skipping = false; };
+const wait = ms => new Promise(r => setTimeout(r, pace(ms)));
 const sleep = ms => wait(ms * GAP);
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -142,7 +125,6 @@ async function typeText(target, value, field, speed = 45) {
   const chars = Array.from(String(value));
   for (let i = 0; i < chars.length; i++) {
     if (typingRuns.get(target) !== run) return;
-    if (skipping) { chars.slice(i).forEach(c => target.append(c === '\n' ? el('br') : c)); return; } // SKIP：剩下的字一次出現
     const ch = chars[i];
     target.append(ch === '\n' ? el('br') : ch);
     await wait(speed); // 打字速度不跟著 GAP 變
@@ -199,7 +181,7 @@ const diaryPage = (...kids) => el('div', { class: 'diary-box diary-page' }, el('
 const sentenceLines = v => String(v).replace(/([。！？]+[」』）]*)(?=[^\n」』）。！？])/g, '$1\n');
 const diaryText = (v, field) => blank(v) ? text(v, field) : text(sentenceLines(v), field);
 /* 頁碼：妖怪頁看 data/list.json 的「page」（沒寫就照由上到下的順序），後面接阿嬤的體悟（最後一頁之後，第 15–17 頁） */
-const pageOf = {}, pageNo = n => n ? el('span', { class: 'page-no' }, `第 ${n} 頁`) : null;
+const pageOf = {}, pageNo = n => n ? el('span', { class: 'page-no' }, `日記第 ${n} 頁`) : null;
 /* 找回的妖怪日記頁，整頁都是阿嬤寫的：
    好妖、中立 = 上面是原本塗抹過、一直看得到的那段（規則段落，紙色深、留著淡淡墨漬）＋ 下面是這次找回的「和阿嬤的故事」（紙色亮）；
    壞妖整頁被撕掉，整頁都是找回的 */
@@ -278,7 +260,7 @@ function sampleImage(path) {
   return match && match[1] !== sampleOf(match[1]) ? yokaiImage(sampleOf(match[1]), match[2]) : null;
 }
 
-/* Popup：右上有叉叉（捲到哪都看得到），效果跟最下面的按鈕一樣；Esc 也可以關 */
+/* Popup：右上有叉叉（捲到哪都看得到），效果跟最下面的按鈕一樣；Esc 也可以關。button: null = 最下面不放按鈕，只用叉叉關 */
 function popup(content, { button = '知道了' } = {}) {
   return new Promise(done => {
     let closed = false;
@@ -290,7 +272,7 @@ function popup(content, { button = '知道了' } = {}) {
     const onKey = e => { if (e.key === 'Escape' && mask === [...document.querySelectorAll('.mask')].at(-1)) close(); };
     const mask = el('div', { class: 'mask' }, el('div', { class: 'popup', role: 'dialog' },
       el('button', { class: 'popup-x', 'aria-label': '關閉', onclick: close }, '✕'),
-      content, el('button', { class: 'btn primary popup-ok', onclick: close }, button)));
+      content, button ? el('button', { class: 'btn primary popup-ok', onclick: close }, button) : null));
     document.addEventListener('keydown', onKey);
     document.body.append(mask);
     requestAnimationFrame(() => mask.classList.add('show'));
@@ -331,8 +313,8 @@ function setSwitch(b, on) {
   b.querySelector('.switch-state').textContent = on ? 'ON' : 'OFF';
 }
 
-/* 右下角：「加快」滑動開關＋「地圖頁」按鈕（map: 按下去要做的事；null = 不放這顆，例如地圖頁本身） */
-/* skip = 開場才有的 SKIP（跳過這一段動畫）要做的事；沒給就不放 */
+/* 右下角：「加快」滑動開關＋「地圖頁」按鈕（map: 按下去要做的事；null = 不放這顆，例如地圖頁本身）。
+   skip = 給了就多一顆 SKIP（一開始藏著，id="skip"；地圖頁的遺物、擲筊用來跳過這一頁） */
 function cornerButtons(map, skip) {
   const fast = el('button', { class: 'btn small corner-switch', role: 'switch' },
     '加快', ...switchParts());
@@ -343,7 +325,7 @@ function cornerButtons(map, skip) {
     setSwitch(fast, on);
     document.documentElement.classList.toggle('fast', on);
   });
-  const skipBtn = skip ? el('button', { class: 'btn small skip', id: 'skip', disabled: true, onclick: skip, 'aria-label': '跳過這一段動畫' }, 'SKIP', el('span', { 'aria-hidden': 'true' }, '»')) : null;
+  const skipBtn = skip ? el('button', { class: 'btn small skip hidden', id: 'skip', onclick: skip }, 'SKIP') : null;
   const box = el('div', { class: 'corner', id: 'corner' }, fast, skipBtn,
     map ? el('button', { class: 'btn small return-map', onclick: map }, '地圖頁', el('span', { 'aria-hidden': 'true' }, '›')) : null);
   document.body.append(box);
@@ -416,7 +398,7 @@ async function openCards(shared) {
     const got = p.captured.includes(y.id);
     grid.append(got
       ? el('button', { class: 'card-slot', onclick: async () => {
-          try { const d = await loadPlayableYokai(y.id); popup(el('div', { class: 'card-pop' }, drawCard(d, y.id)), { button: '收起來' }); } catch (e) { popup(el('p', {}, e.message)); }
+          try { const d = await loadPlayableYokai(y.id); popup(el('div', { class: 'card-pop' }, drawCard(d, y.id)), { button: null }); } catch (e) { popup(el('p', {}, e.message)); }
         } }, img(`${yokaiDir(y.id)}img/q.webp`, { cls: 'slot-q', placeholder: '圖卡' }), el('b', {}, y.name))
       : el('div', { class: 'card-slot locked', 'aria-hidden': 'true' }));
   }
@@ -463,26 +445,68 @@ function drawCard(d, id) {
 /* 收服的妖怪們的日記頁（讀不到的略過） */
 const capturedPages = async list => (await Promise.all(list.filter(y => getProgress().captured.includes(y.id))
   .map(y => loadPlayableYokai(y.id).catch(() => null)))).filter(Boolean);
-/* 日記左右對開（日記彈窗、結局共用）：左邊阿嬤的體悟（銅錢夠了才看得到），右邊收服的妖怪們（照頁碼排）。
-   還有沒開放的阿嬤故事：最後一張的下面放一行小字，告訴玩家還沒看完。
-   emptyRight = 右邊沒有妖怪時的字；plainNote = 左邊「還翻不開」那行不加框（結局） */
-function diarySpread(grandma, coins, pages, { emptyRight = '', plainNote = false } = {}) {
-  const stories = grandma.stories.filter(s => coins >= s.coins);
-  const left = el('div', {}, el('h3', {}, '阿嬤的體悟')), right = el('div', {}, el('h3', {}, '阿嬤和妖怪們'));
-  if (!stories.length) left.append(el('p', { class: plainNote ? null : 'empty-note' }, text(grandma.ending.notEnough)));
-  stories.forEach(s => left.append(grandmaPage(grandma, s)));
-  const hint = stories.at(-1)?.hint;
-  if (hint && stories.length < grandma.stories.length) left.append(el('p', { class: 'diary-hint' }, text(hint)));
-  if (!pages.length && emptyRight) right.append(el('p', { class: 'empty-note' }, emptyRight));
-  [...pages].sort((a, b) => (pageOf[a.id] || 0) - (pageOf[b.id] || 0)).forEach(d => right.append(yokaiPage(d, el('h4', {}, d.name))));
+/* 日記頁太長時：先露出幾行，下面一顆「閱讀更多」，按了才展開。
+   頁面要顯示出來才量得到高度，所以每次翻到這頁（check）、頁裡的插畫讀好時都重新量一次 */
+function readMore(page) {
+  const more = el('button', { class: 'read-more diary-more hidden', 'aria-expanded': 'false' }, '閱讀更多');
+  more.addEventListener('click', () => {
+    const open = page.classList.toggle('clamped') === false;
+    more.textContent = open ? '收起' : '閱讀更多';
+    more.setAttribute('aria-expanded', String(open));
+  });
+  const check = () => {
+    if (more.getAttribute('aria-expanded') === 'true' || !page.isConnected) return;
+    page.classList.add('clamped');
+    const mask = page.querySelector('.diary-mask');
+    const long = mask.scrollHeight > mask.clientHeight + 2;
+    page.classList.toggle('clamped', long); more.classList.toggle('hidden', !long);
+  };
+  page.addEventListener('load', check, true); // 插畫讀好，頁面變高
+  return { node: el('div', { class: 'diary-leaf' }, page, more), check };
+}
+/* 翻頁：一次只看一頁，上面「‹ 日記第 N 頁 ›」左右切換。leaves = [{ no: 頁碼, page }]，start = 一開始翻在第幾張 */
+function pager(leaves, start = 0) {
+  const items = leaves.map(({ no, page }) => ({ no, ...readMore(page) }));
+  let at = 0;
+  const label = el('span', { class: 'pager-no' });
+  const prev = el('button', { class: 'pager-btn', 'aria-label': '上一頁', onclick: () => turn(at - 1) }, '‹');
+  const next = el('button', { class: 'pager-btn', 'aria-label': '下一頁', onclick: () => turn(at + 1) }, '›');
+  function turn(i) {
+    at = Math.max(0, Math.min(i, items.length - 1));
+    items.forEach((it, k) => it.node.classList.toggle('hidden', k !== at));
+    label.textContent = `日記第 ${items[at].no} 頁`;
+    prev.disabled = at === 0; next.disabled = at === items.length - 1;
+    requestAnimationFrame(items[at].check);
+  }
+  const box = el('div', { class: 'pager' }, el('div', { class: 'pager-nav' }, prev, label, next), ...items.map(it => it.node));
+  turn(start);
+  return box;
+}
+/* 還翻不開的阿嬤那頁：黏在一起，寫著懸念文字 */
+const STUCK_MORE = '這一頁跟前一頁黏在一起，翻不開。';
+const stuckPage = (no, line) => el('div', { class: 'diary-box diary-page stuck' }, el('div', { class: 'diary-mask' }, pageNo(no), el('p', {}, text(line))));
+/* 日記左右對開（日記彈窗、結局共用），兩邊各自翻頁：
+   左邊阿嬤的體悟（接在妖怪頁後面，第 15–17 頁）：銅錢夠了的才讀得到，一開始翻在最新解鎖的那頁。
+     還翻不開的頁：第一張寫上一頁的 hint（一頁都還沒解鎖就寫 ending.notEnough），後面的寫 STUCK_MORE。
+   右邊收服的妖怪們（照頁碼排）：一開始翻在 startId 那隻（沒給就第一頁）；一隻都沒有就寫 emptyRight */
+function diarySpread(grandma, coins, pages, { emptyRight = '還沒有找回妖怪的日記頁。', startId = null } = {}) {
+  const base = Math.max(0, ...Object.values(pageOf)) || 14;
+  const open = grandma.stories.filter(s => coins >= s.coins).length;
+  const grandmaLeaves = grandma.stories.map((s, i) => ({ no: base + i + 1,
+    page: coins >= s.coins ? grandmaPage(grandma, s)
+      : stuckPage(base + i + 1, i === open ? grandma.stories[i - 1]?.hint || grandma.ending.notEnough : STUCK_MORE) }));
+  const sorted = [...pages].sort((a, b) => (pageOf[a.id] || 0) - (pageOf[b.id] || 0));
+  const left = el('div', {}, el('h3', {}, '阿嬤的體悟'), pager(grandmaLeaves, open - 1));
+  const right = el('div', {}, el('h3', {}, '阿嬤和妖怪們'), sorted.length
+    ? pager(sorted.map(d => ({ no: pageOf[d.id], page: yokaiPage(d, el('h4', {}, d.name)) })), sorted.findIndex(d => d.id === startId))
+    : el('p', { class: 'empty-note' }, emptyRight));
   return el('div', { class: 'diary-spread' }, left, right);
 }
 
-/* 日記彈窗：只放玩家已經解鎖的阿嬤故事和妖怪頁 */
+/* 日記彈窗：右邊一開始翻在最近收服的那隻 */
 async function openDiary({ grandma, list }) {
-  const coins = getProgress().captured.length, pages = await capturedPages(list);
-  const body = el('div', { class: 'diary-pop' }, el('h2', {}, '阿嬤的日記'));
-  const anyStory = grandma.stories.some(s => coins >= s.coins);
-  body.append(!anyStory && !pages.length ? el('p', { class: 'empty-note' }, '日記裡還沒有找回的內容。') : diarySpread(grandma, coins, pages));
+  const p = getProgress(), pages = await capturedPages(list);
+  const body = el('div', { class: 'diary-pop' }, el('h2', {}, '阿嬤的日記'),
+    diarySpread(grandma, p.captured.length, pages, { startId: p.captured.at(-1) }));
   return popup(body, { button: '闔上日記' });
 }

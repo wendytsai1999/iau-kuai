@@ -73,6 +73,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 :focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
 .btn:disabled { opacity: .35; cursor: not-allowed; }
 .btn.small { padding: .35em 1em; font-size: .85rem; letter-spacing: .1em; }
+/* 主要按鈕（下一步、彈窗最下面那顆）一律置中；開場旁白框、結局、是／否彈窗裡並排的按鈕除外 */
+.btn.primary:not(.story-actions *, .cover-btns *, .row *) { display: block; width: fit-content; margin-inline: auto; }
 
 /* 區塊：黑底和米白底交替 */
 .band { padding: 14vh 0; }
@@ -103,6 +105,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
   background: rgba(8,7,6,.75); opacity: 0; transition: opacity .25s;
 }
 .mask.show { opacity: 1; }
+/* 圖卡、日記的彈窗靠上對齊（其他彈窗置中） */
+.mask:has(.card-pop, .cards-pop, .diary-page, .diary-pop) { align-items: start; }
 .popup {
   max-width: 560px; width: 100%; max-height: 86vh; overflow: auto; background: var(--panel); color: var(--paper);
   padding: 2rem 1.6rem 1.6rem; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.5);
@@ -117,7 +121,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
   background: #100d14ee; border: 1px solid var(--edge); border-radius: 50%; box-shadow: 0 .3rem .9rem #0009;
 }
 .popup-x:hover { color: var(--paper); border-color: var(--gold); }
-.popup:is(:has(> .diary-page), :has(.rules-book), :has(.card-pop), :has(.capture-pop)) .popup-x { margin: 0 0 -2.4rem; }
+.popup:is(:has(> .diary-page), :has(.rules-book), :has(.card-pop)) .popup-x { margin: 0 0 -2.4rem; }
 .popup .row { display: flex; gap: 1rem; justify-content: center; }
 .popup h3 { color: var(--gold); }
 
@@ -257,10 +261,8 @@ html:not(.has-diary-flip-img) .flipping::after {
 .corner { position: fixed; right: var(--hud-inset, clamp(.85rem, 3vw, 2.8rem)); bottom: 1.15rem; z-index: 31; display: flex; gap: .6rem; align-items: center; }
 .corner .btn { display: inline-flex; align-items: center; gap: .55rem; padding: .6rem .9rem; border-radius: .35rem; color: var(--gold); box-shadow: 0 .5rem 1.5rem #0008; }
 .corner .return-map span { font-size: 1.35em; line-height: 1; }
-/* 開場的 SKIP：動畫播的時候才能按，等玩家按下一步時反灰 */
+/* 地圖頁遺物、擲筊的 SKIP（跳過這一頁） */
 .corner .skip { letter-spacing: .12em; }
-.corner .skip span { font-size: 1.2em; line-height: 1; }
-.corner .skip:disabled { color: var(--grey); opacity: .45; cursor: default; box-shadow: none; }
 .corner-switch[aria-checked="true"] .sound-switch { background: #665541; border-color: var(--gold2); }
 .corner-switch[aria-checked="true"] .sound-switch::after { transform: translateX(.94rem); background: #fff0cc; }
 /* 加快：淡入、條的移動也一起變快（等待時間由 share.js pace() 縮短） */
@@ -316,8 +318,11 @@ button.tool:hover { background: #29212a; color: var(--paper); }
 .card-slot .slot-q.missing { background: none; border: none; min-height: 0; }
 .card-slot b { font-family: var(--serif); font-size: .85rem; }
 .card-slot.locked { cursor: default; background: #0a090c; border-style: dashed; color: #ac9d8c; }
-.popup:has(.card-pop) { background: transparent; box-shadow: none; border: none; max-width: 340px; }
-.card-pop .card { width: min(300px, 78vw); }
+/* 卡冊點開的單張圖卡：沒有下面的按鈕（右上叉叉關），圖卡跟著畫面高度縮放，整張一定放得下，彈窗本身不出現卷軸
+   （畫面高 − 上下留白 2×1.2rem − 彈窗上下內距 2×.6rem；圖卡寬:高 = 5:8）。背面太長只在背面裡面捲 */
+.mask:has(.card-pop) { padding: 1.2rem; }
+.popup:has(.card-pop) { background: transparent; box-shadow: none; border: none; max-width: none; width: auto; max-height: none; overflow: visible; padding: .6rem; }
+.card-pop .card { width: min(480px, 92vw, calc((100dvh - 3.6rem) * 5 / 8)); }
 @media (max-width: 640px) {
   .topbar { flex-wrap: wrap; gap: .4rem; }
   .tool { min-width: 0; padding-inline: .55rem; }
@@ -331,8 +336,23 @@ button.tool:hover { background: #29212a; color: var(--paper); }
 .diary-spread { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; margin-top: 1.4rem; }
 .diary-spread > div > h3 { margin: 0 0 .6rem; text-align: center; color: var(--gold); font-family: var(--serif); letter-spacing: .3em; }
 .diary-spread .diary-page { margin-top: 0; }
+/* 日記翻頁（左右兩邊各一組）：上面「‹ 日記第 N 頁 ›」，頁角的頁碼就不重複寫 */
+.pager-nav { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 0 0 .7rem; font-family: var(--serif); color: var(--gold); letter-spacing: .15em; }
+.pager-no { min-width: 8em; text-align: center; }
+.pager-btn {
+  width: 2.2rem; height: 2.2rem; display: grid; place-items: center; padding: 0; cursor: pointer;
+  font: 700 1.3rem / 1 var(--serif); color: var(--gold); background: #100d14; border: 1px solid var(--edge); border-radius: 50%;
+}
+.pager-btn:hover:not(:disabled) { color: var(--paper); border-color: var(--gold); }
+.pager-btn:disabled { opacity: .3; cursor: default; }
+.pager .page-no { display: none; }
+/* 日記頁太長：先露出一段，下緣淡出，「閱讀更多」展開 */
+.diary-leaf .diary-page.clamped > .diary-mask { max-height: 19em; overflow: hidden; mask-image: linear-gradient(#000 78%, #0000); -webkit-mask-image: linear-gradient(#000 78%, #0000); }
+.diary-more { display: block; margin: .5rem auto 0; }
+/* 阿嬤那頁還翻不開：紙黏在一起，字淡淡的 */
+.diary-page.stuck { filter: sepia(.4) brightness(.82); }
+.diary-page.stuck p { font-style: italic; opacity: .85; }
 @media (max-width: 760px) { .diary-spread { grid-template-columns: 1fr; } }
-.diary-hint { margin: -.2rem .4rem 0; color: var(--gold); font-size: .9rem; line-height: 1.8; font-style: italic; opacity: .85; }
 /* 阿嬤的照片：泛黃舊照片＋白邊，微微歪著夾在信的最上面；還沒有圖時是空相框 */
 .grandma-photo {
   display: block; width: min(9.5rem, 60%); aspect-ratio: 3 / 4; margin: .3rem auto 1.2rem;
@@ -360,12 +380,6 @@ body.photo-dim::after { opacity: .6; }
   #rules-page .rules-book:not(.flipping) > .rules-page { font-size: 1rem; }
 }
 
-/* 收服的當下：左圖卡、右故事 */
-.popup:has(.capture-pop) { max-width: min(900px, 94vw); }
-.capture-pop h2 { color: var(--gold); margin-top: 0; }
-.capture-spread { display: grid; grid-template-columns: auto 1fr; gap: 2rem; align-items: center; }
-.capture-spread .diary-page { margin: 0; }
-@media (max-width: 760px) { .capture-spread { grid-template-columns: 1fr; gap: 1rem; } }
 /* 日記上的長文：靠左、左右切齊，標點不會散在中間 */
 .diary-page p { text-align: left; } /* 日記一句一行，靠左對齊就好；左右對齊會把換行前那行的字距拉開 */
 /* 好妖、中立的規則日記右頁：一段話 */

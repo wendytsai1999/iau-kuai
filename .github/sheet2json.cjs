@@ -8,9 +8,11 @@
    試算表的格式：
      - 「通則」分頁：A 欄一格一條通則，寫進 data/settings.json 的 generalRules。
      - 每隻妖怪一個分頁：A 欄「代號」是 json 的欄位路徑（例如 對話.0.選項.1.回答，數字從 0 開始），D 欄是內容。
-       用「頁碼」那一列對到 data/list.json 的 page；沒有頁碼就用分頁名稱對 list.json 的 name。
+       用分頁名稱對 data/list.json 的 name（「貓將軍/貓妖」這種有斜線的名字，對其中一個就算）。
+     - 「頁碼」「陣營」兩列以試算表為準，跟 data/list.json 不一樣就改 list.json。
+       陣營改了，json 的欄位也要換成新陣營的格式：先照同陣營示範妖怪的格式建一份空白的，再填入試算表的內容。
      - A 欄空白、但 C 欄是「文化脈絡」或「補充說明」的列，寫進 圖卡.文化脈絡／圖卡.補充說明。
-     - 不寫進 json 的列：「頁碼」（遊戲的頁碼在 data/list.json，這裡只核對）、「圖.」開頭的圖片說明、沒有代號的列。
+     - 不寫進 json 的列：「頁碼」（寫進 data/list.json）、「圖.」開頭的圖片說明、沒有代號的列。
 
    寫入規則：
      - 試算表是空白、json 已經有內容的欄位，保留 json 的內容並列在報告裡（要清空請直接改 json）。
@@ -26,7 +28,21 @@ const file = process.argv[2];
 if (!file) { console.log('用法：node .github/sheet2json.cjs <試算表.xlsx>'); process.exit(1); }
 
 const wb = XLSX.readFile(file);
-const list = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/list.json'), 'utf8')).yokai;
+const LIST_PATH = path.join(ROOT, 'data/list.json');
+let listText = fs.readFileSync(LIST_PATH, 'utf8');
+const list = JSON.parse(listText).yokai;
+/* 每個陣營的示範妖怪（js/share.js 的 SAMPLES）：陣營改了就照它的欄位格式重建 json */
+const SAMPLE_OF = { '好妖': 'maoyao', '中立': 'hongyi-xiaonuhai', '壞妖': 'yushan-xiaofeixia' };
+const readJson = id => JSON.parse(fs.readFileSync(path.join(ROOT, 'iau-kuai', id, `${id}.json`), 'utf8'));
+const blankCopy = v => Array.isArray(v) ? v.map(blankCopy)
+  : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, blankCopy(x)]))
+  : typeof v === 'string' ? '' : undefined; // 數字（違反第幾條）不留，試算表有填才寫
+/* 只改 list.json 裡這隻那一行的某個欄位，其他排版不動 */
+function setListField(y, key, value) {
+  const line = listText.split('\n').find(l => l.includes(`"id": "${y.id}"`));
+  const next = line.replace(new RegExp(`("${key}":\\s*)("[^"]*"|\\d+)`), (_, a) => a + JSON.stringify(value));
+  listText = listText.replace(line, next); y[key] = value;
+}
 const rowsOf = sheet => XLSX.utils.sheet_to_json(wb.Sheets[sheet], { header: 1, defval: '' });
 const cell = v => String(v).trim();
 const report = [];
@@ -51,24 +67,31 @@ function parentOf(data, keys) {
 
 for (const sheet of wb.SheetNames.filter(n => n !== '通則')) {
   const rows = rowsOf(sheet);
-  const pageRow = rows.find(r => cell(r[0]) === '頁碼');
-  const y = list.find(i => pageRow && i.page === Number(pageRow[3])) || list.find(i => i.name === sheet);
-  if (!y) { report.push(`⚠️ 分頁「${sheet}」對不到 data/list.json 裡的妖怪（頁碼或名字），略過`); continue; }
+  const y = list.find(i => i.name === sheet || i.name.split('/').includes(sheet));
+  if (!y) { report.push(`⚠️ 分頁「${sheet}」對不到 data/list.json 裡的妖怪名字，略過`); continue; }
+  const valueOf = code => cell((rows.find(r => cell(r[0]) === code) || [])[3] ?? '');
+  const notes = [];
+
+  const page = Number(valueOf('頁碼'));
+  if (page && page !== y.page) { notes.push(`頁碼 ${y.page} → ${page}`); setListField(y, 'page', page); }
 
   const jsonPath = path.join(ROOT, 'iau-kuai', y.id, `${y.id}.json`);
-  const data = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-  const kept = [];
+  let data = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
   let changed = 0;
+  const faction = valueOf('陣營');
+  if (SAMPLE_OF[faction] && faction !== y.faction) {
+    notes.push(`陣營 ${y.faction} → ${faction}（json 換成${faction}的格式）`);
+    setListField(y, 'faction', faction);
+    if (SAMPLE_OF[faction] !== y.id) { data = blankCopy(readJson(SAMPLE_OF[faction])); changed++; }
+  }
+  const kept = [];
 
   for (const r of rows) {
     let code = cell(r[0]);
     const label = cell(r[2]);
     if (!code && CARD_LABELS.includes(label)) code = `圖卡.${label}`;
     if (!code || code === '代號' || code.startsWith('圖.')) continue;
-    if (code === '頁碼') {
-      if (Number(r[3]) !== y.page) report.push(`⚠️ ${sheet}：試算表的頁碼 ${r[3]} 跟 data/list.json 的 ${y.page} 不一樣`);
-      continue;
-    }
+    if (code === '頁碼') continue;
 
     const keys = code.split('.'), key = keys.pop();
     const parent = parentOf(data, keys);
@@ -82,8 +105,16 @@ for (const sheet of wb.SheetNames.filter(n => n !== '通則')) {
   }
 
   if (changed) fs.writeFileSync(jsonPath, JSON.stringify(data, null, 2) + '\n');
-  report.push(`${y.name}：更新 ${changed} 欄` + (kept.length ? `；試算表空白、保留 json 原本內容：${kept.join('、')}` : ''));
+  report.push(`${y.name}：更新 ${changed} 欄` + (notes.length ? `；${notes.join('；')}` : '') + (kept.length ? `；試算表空白、保留 json 原本內容：${kept.join('、')}` : ''));
 }
+
+/* list.json 照頁碼重新排序（一隻一行） */
+const lines = listText.split('\n'), rowIdx = lines.map((l, i) => /"id":/.test(l) ? i : -1).filter(i => i >= 0);
+const sorted = rowIdx.map(i => lines[i].replace(/,\s*$/, ''))
+  .sort((a, b) => Number(a.match(/"page":\s*(\d+)/)[1]) - Number(b.match(/"page":\s*(\d+)/)[1]));
+rowIdx.forEach((li, k) => { lines[li] = sorted[k] + (k < sorted.length - 1 ? ',' : ''); });
+const nextList = lines.join('\n');
+if (nextList !== fs.readFileSync(LIST_PATH, 'utf8')) fs.writeFileSync(LIST_PATH, nextList);
 
 console.log(report.join('\n'));
 console.log('\n接著跑資料檢查：node .github/check.cjs');

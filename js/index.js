@@ -1,6 +1,6 @@
 /* index.js — 開場（阿嬤的房間）和結局（#ending） */
 (async function () {
-  topBar({ map: () => { location.href = 'map.html'; }, skip: skipAnimations }); // 右下「地圖頁」：重新進來的人不用再看一次開場；SKIP：跳過這一段動畫
+  topBar({ map: () => { location.href = 'map.html'; } }); // 右下「地圖頁」：重新進來的人不用再看一次開場
   let shared;
   try { shared = await loadShared(); } catch (e) { return showError(e); }
   const { grandma } = shared;
@@ -83,9 +83,7 @@
     const scene = beats[beat];
     advance.classList.add('hidden');
     $('open-map').classList.add('hidden');
-    $('skip').disabled = false;                        // 動畫播的時候才能按 SKIP
     await scene.play();
-    endSkip(); $('skip').disabled = true;
     if (scene.action) {
       advance.textContent = scene.action;
       advance.disabled = false;
@@ -103,14 +101,13 @@
     const on = hash() === 'ending';
     $('opening').classList.toggle('hidden', on);
     $('ending').classList.toggle('hidden', !on);
-    $('skip').classList.toggle('hidden', on);          // 結局沒有 SKIP
     if (!on) return;
     const coins = getProgress().captured.length;
     $('ending-map').textContent = coins >= shared.list.length ? '回到地圖' : '回到地圖繼續尋妖'; // 還沒尋完就提醒還能繼續
     const pages = await capturedPages(shared.list);
     if (hash() !== 'ending') return;
     /* 左右對開：左邊阿嬤自己的故事，右邊收服的妖怪們（share.js diarySpread） */
-    const spread = diarySpread(grandma, coins, pages, { emptyRight: '還沒有收服任何妖怪。', plainNote: true });
+    const spread = diarySpread(grandma, coins, pages, { emptyRight: '還沒有收服任何妖怪。' });
     $('ending-body').replaceChildren(el('p', {}, `你收回了 ${coins} 枚銅錢。`), spread);
     $('ending-last').replaceChildren(text(grandma.ending.last));
     window.scrollTo(0, 0);

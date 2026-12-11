@@ -1,1 +1,6 @@
 node_modules/
+
+# 妖怪圖的原檔（PNG、JPG）放在專案外的 iau-kuai-原圖 資料夾；遊戲只讀 webp
+iau-kuai/*/img/*.png
+iau-kuai/*/img/*.jpg
+iau-kuai/*/img/*.jpeg

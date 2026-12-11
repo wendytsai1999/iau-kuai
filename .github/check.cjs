@@ -16,8 +16,12 @@ const IMAGES_BY = {
   bad: ['full.webp', 'q.webp', 'bg-q1.webp', 'bg-q2.webp', 'bg-q3.webp', 'bg-battle.webp', 'item-main.webp', 'item-good.webp']
 };
 /* 可以有、沒有也行的圖：trace.webp = 抵達畫面「阿嬤的痕跡」的圖（沒有就顯示寫著「阿嬤的痕跡」的框；中立沒有抵達畫面）；
-   diary.webp = 日記頁裡的插畫（客製化，沒有就不顯示） */
-const OPTIONAL_BY = { good: ['trace.webp', 'diary.webp'], neutral: ['diary.webp'], bad: ['trace.webp', 'diary.webp'] };
+   trace-back.webp = 阿嬤痕跡的背面（有這張，痕跡可以點一下翻面）；diary.webp = 日記頁裡的插畫（客製化，沒有就不顯示）。
+   json 的「立繪」指定的圖（例如 full-1 → full-1.webp）也算用得到，而且一定要有 */
+const OPTIONAL_BY = { good: ['trace.webp', 'trace-back.webp', 'diary.webp'], neutral: ['diary.webp'], bad: ['trace.webp', 'trace-back.webp', 'diary.webp'] };
+/* json 裡所有「立繪」指定的檔名（對話每一題、每個選項、決戰） */
+const standFiles = d => [...(Array.isArray(d.dialogue) ? d.dialogue : []).flatMap(q => [q?.stand, ...(Array.isArray(q?.options) ? q.options : []).map(o => o?.stand)]), d.battle?.stand]
+  .filter(v => typeof v === 'string' && v.trim()).map(v => `${v.trim().replace(/\.webp$/, '')}.webp`);
 const ZH = Object.fromEntries(Object.entries(KEYS).map(([z, e]) => [e, z]));
 const zhOf = (o, v) => (Object.entries(o).find(([, e]) => e === v) || [v])[0];
 const hasText = v => typeof v === 'string' && v.trim() !== '';
@@ -40,10 +44,11 @@ const FIELDS = {
 };
 const CARD_FIELDS = ['MBTI', '傳說', '文化脈絡', '補充說明', '出處']; // 「文化脈絡」「補充說明」兩欄都要有，內容可以空著（空的就不顯示）
 const BATTLE_FIELDS = ['兩句話', '本命裝備', '有效裝備', '用錯裝備時'];
+const BATTLE_OPTIONAL = ['立繪']; // 可以有、沒有也行
 
 /* 檢查一隻妖怪。listFaction = data/list.json 寫的陣營（中文）。回傳 { errors 格式問題, unfilled 還沒填的數量 } */
 function checkYokai(raw, listFaction) {
-  const errors = [];
+  const errors = [], notes = []; // notes：不算錯，列在「提醒」
   const err = s => errors.push(s);
   const need = (v, name) => { if (v === undefined) err(`少了「${name}」`); else if (!isBlank(v) && typeof v !== 'string') err(`「${name}」要是文字`); }; // 空的算「還沒填」，不算格式錯誤
   const exact = (have, want, where) => {
@@ -93,11 +98,11 @@ function checkYokai(raw, listFaction) {
     if (dlg.length !== 3) err('「對話」要剛好 3 題');
     dlg.forEach((q, i) => {
       const types = checkQ(q, i, OPTION_TYPES.filter(t => t !== 'correct' && t !== 'wrong'), '理解、逗樂、冒犯、違反通則、違反專屬規則');
-      if (types.length && types.every(t => !isBlank(t)) && !types.includes('understand')) err(`對話第 ${i + 1} 題一定要有一個類型是「理解」的選項`);
+      if (types.length && types.every(t => !isBlank(t)) && !types.includes('understand')) notes.push(`對話第 ${i + 1} 題沒有「理解」的選項（還是打得贏，只是遺物「命盤」這題亮不出選項）`);
     });
     need(d.review, '故事複習');
     const bRaw = raw['決戰'];
-    if (bRaw && typeof bRaw === 'object') exact(Object.keys(bRaw), BATTLE_FIELDS, '「決戰」裡');
+    if (bRaw && typeof bRaw === 'object') exact(Object.keys(bRaw).filter(k => !BATTLE_OPTIONAL.includes(k)), BATTLE_FIELDS, '「決戰」裡');
     const b = d.battle || {};
     if (!Array.isArray(b.lines) || b.lines.length !== 2) err('「決戰 › 兩句話」要剛好 2 句');
     ['itemMain', 'itemGood'].forEach(k => {
@@ -110,7 +115,7 @@ function checkYokai(raw, listFaction) {
   const c = d.card || {};
   if (hasText(c.mbti) && !/^[EI][NS][TF][JP]$/i.test(c.mbti.trim())) err(`「圖卡 › MBTI」要是四個字母，例如 INFJ，現在是「${c.mbti}」`);
 
-  return { errors, unfilled: countUnfilled(raw) };
+  return { errors, notes, unfilled: countUnfilled(raw), stands: standFiles(d) };
 }
 
 const ROOT = path.join(__dirname, '..');
@@ -151,13 +156,16 @@ for (const y of list.filter(y => folders.includes(y.id))) {
   else {
     res = checkYokai(r.data, y.faction);
     res.errors.forEach(e => probs.push(`${y.id}.json：${e}`));
+    (res.notes || []).forEach(n => warns.push(`- ⚠️ ${y.name}：${n}`));
   }
   /* 圖片：遊戲只讀固定檔名的 .webp；PNG、JPG 要先轉成 webp */
   const imgDir = path.join(ROOT, 'iau-kuai', y.id, 'img');
   const IMAGES = IMAGES_BY[FACTION_ZH[y.faction]] || IMAGES_BY.bad;
   const have = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).filter(f => !f.startsWith('.')) : [];
+  const stands = (res && res.stands || []).filter(f => f !== 'full.webp');
+  stands.filter(f => !have.includes(f)).forEach(f => probs.push(`json 的「立繪」寫了 ${f.replace(/\.webp$/, '')}，但 img/ 裡沒有 ${f}`));
   for (const f of have) {
-    if (IMAGES.includes(f) || (OPTIONAL_BY[FACTION_ZH[y.faction]] || []).includes(f)) {
+    if (IMAGES.includes(f) || stands.includes(f) || (OPTIONAL_BY[FACTION_ZH[y.faction]] || []).includes(f)) {
       const kb = Math.round(fs.statSync(path.join(imgDir, f)).size / 1024);
       if (kb > 500) warns.push(`- ⚠️ ${y.name}：${f} 有 ${kb} KB，超過 500 KB`);
     } else probs.push(`img/ 裡的 ${f} 用不到（${y.faction}只需要 ${IMAGES.join('、')}）`);

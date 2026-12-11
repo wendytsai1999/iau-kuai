@@ -41,6 +41,13 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
 /* 有 trace.webp：拿掉框，圖照原本比例放大一點 */
 .trace-box.has-pic { width: 320px; aspect-ratio: 1; background: none; border: 0; box-shadow: none; }
 .trace-box.has-pic img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 .8rem 1.4rem #000a); }
+/* 有 trace-back.webp：點一下翻到背面（跟圖卡一樣） */
+.trace-box.flippable { position: relative; cursor: pointer; perspective: 1200px; outline: none; }
+.trace-flip-body { position: relative; width: 100%; height: 100%; transition: transform .7s; transform-style: preserve-3d; }
+.trace-box.flipped .trace-flip-body { transform: rotateY(180deg); }
+.trace-flip-body img { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.trace-flip-body img.back { transform: rotateY(180deg); }
+.trace-box.flippable .flip-hint { position: absolute; left: 0; right: 0; bottom: -1.4rem; text-align: center; letter-spacing: .1em; }
 .trace-text { flex: 1; min-width: 240px; background: #100d14ec; border: 1px solid var(--edge); border-left: 3px solid var(--ruby-edge); padding: 1rem 1.4rem; }
 .trace-text h1 { color: var(--gold); font-size: 1rem; }
 
@@ -232,7 +239,7 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
 
 .capture { text-align: center; }
 .capture-cols { display: grid; grid-template-columns: auto 1fr; gap: 3rem; align-items: start; text-align: left; margin-top: 2rem; }
-.got-coin { display: flex; gap: .8rem; align-items: center; color: var(--gold); font-family: var(--serif); margin: 1.5rem 0; }
+.got-coin { display: flex; gap: .8rem; align-items: center; justify-content: center; color: var(--gold); font-family: var(--serif); margin: 1.5rem 0; }
 .coin.big { width: 2.4rem; height: 2.4rem; flex: none; animation: spin-coin 1.2s ease; }
 @keyframes spin-coin { from { transform: rotateY(720deg) scale(.3); } }
 
@@ -278,13 +285,19 @@ body.dimmed .bg, body.dimmed-talk .bg, body.dimmed-talk #stage { filter: brightn
 /* 挑裝備：說明要挑幾件 */
 .shop-hint { color: var(--paper2); margin: .2rem 0 1rem; }
 
-/* 立繪（電腦版）：一個視窗內只看到半身，往下滑才看到全身。
-   立繪約兩個視窗高、跟著頁面捲動；比左欄寬的部分（透明的地方）往兩邊超出去，壓在對話區下面。
+/* 立繪（電腦版）：最高約兩個視窗高、跟著頁面捲動，往下滑才看到全身。
+   立繪右緣對齊左欄右緣，比左欄寬的部分往左延伸到畫面左邊，不會跑到對話區下面；
+   畫面太窄放不下時，立繪會縮小（寬度不超過「畫面左緣到左欄右緣」）。
    對話區靠上對齊，不會被長長的立繪推到下面。手機版的立繪是一般大小。 */
 @media (min-width: 761px) {
   .talk-layout { align-items: start; }
-  .stand { position: relative; top: 0; display: flex; justify-content: center; z-index: 0; }
-  .stand .full:not(.missing) { height: min(calc((100vh - 60px) * 1.8), 2000px); width: calc(min(calc((100vh - 60px) * 1.8), 2000px) * 2 / 3); flex: none; }
+  .stand {
+    position: relative; top: 0; display: flex; justify-content: flex-end; z-index: 0;
+    /* 畫面左緣到左欄右緣的距離：左邊留白 +（版面寬 − 欄距）× 1/2.5（左欄占 1fr / 2.5fr） */
+    --room: calc((100vw - var(--w)) / 2 + (var(--w) - 3vw) / 2.5);
+    --stand-h: min(calc((100vh - 60px) * 1.8), 2000px, calc(var(--room) * 1.5));
+  }
+  .stand .full:not(.missing) { height: var(--stand-h); width: calc(var(--stand-h) * 2 / 3); flex: none; }
   .talk, .battle .talk { position: relative; z-index: 1; align-self: start; padding-top: clamp(1rem, 6vh, 4rem); }
   .battle .talk { padding-top: 0; } /* 執念力場上面已經有命數條 */
 }

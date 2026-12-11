@@ -160,7 +160,20 @@
     if (!s || reducedMotion()) return;
     s.classList.remove('speaking'); void s.offsetWidth; s.classList.add('speaking');
   }
-  const standPic = () => el('div', { class: 'stand' }, img(pic('full.webp'), { cls: 'full', alt: N, placeholder: `${N}立繪` }));
+  /* 立繪：預設 full.webp；json 的「立繪」可以指定別張（寫檔名不含 .webp，例如 full-1）：
+     寫在某一題 = 這一題用那張；寫在選項 = 選了它、妖怪反應出現時換成那張；寫在決戰 = 執念力場用那張 */
+  const standFile = v => `${blank(v) ? 'full' : String(v).trim().replace(/\.webp$/, '')}.webp`;
+  let standShown = 'full.webp'; // 畫面上現在是哪一張
+  const standImg = file => img(pic(file), { cls: 'full', alt: N, placeholder: `${N}立繪` });
+  const standPic = v => { standShown = standFile(v); return el('div', { class: 'stand' }, standImg(standShown)); };
+  function setStand(v) {
+    const file = standFile(v), box = document.querySelector('.screen.on .stand');
+    if (!box || file === standShown) return;
+    standShown = file; box.replaceChildren(standImg(file));
+  }
+  /* 會換到的立繪先載好，換的時候不會閃一下 */
+  [...(Y.dialogue || []).flatMap(q => [q?.stand, ...(q?.options || []).map(o => o?.stand)]), Y.battle?.stand]
+    .filter(v => !blank(v)).forEach(v => { new Image().src = pic(standFile(v)); });
   /* 一句一句出現：先把要出現的東西藏起來，再照順序一個一個淡入 */
   const hideAll = nodes => nodes.forEach(n => n && n.classList.add('pending'));
   /* 剛出現的東西如果在畫面下面看不到（或被下方的好感／怒氣列、右下按鈕擋住），就自動往下捲到它（手機尤其需要）。
@@ -255,11 +268,26 @@
     await updateBar();
   });
 
-  /* arrive：先出現阿嬤的痕跡（img/trace.webp；沒有這張就是寫著「阿嬤的痕跡」的框）→ 文字框 → 往前走。打字機只用在對話 */
+  /* arrive：先出現阿嬤的痕跡（img/trace.webp；沒有這張就是寫著「阿嬤的痕跡」的框）→ 文字框和「往前走」。打字機只用在對話。
+     還有 img/trace-back.webp 的話，痕跡可以點一下翻到背面（跟圖卡一樣） */
   async function drawArrive() {
     const box = el('div', { class: 'trace-pic trace-box pending', role: 'img', 'aria-label': '阿嬤留下的痕跡' }, el('span', {}, '阿嬤的痕跡'));
     const tracePic = new Image(); tracePic.alt = ''; // 不借範例妖怪的圖：每隻的痕跡都不一樣
-    tracePic.addEventListener('load', () => { box.classList.add('has-pic'); box.replaceChildren(tracePic); });
+    tracePic.addEventListener('load', () => {
+      box.classList.add('has-pic'); box.replaceChildren(tracePic);
+      const backPic = new Image(); backPic.alt = '';
+      backPic.addEventListener('load', () => {
+        tracePic.classList.add('front'); backPic.classList.add('back');
+        Object.assign(box, { tabIndex: 0 }); box.setAttribute('role', 'button');
+        box.setAttribute('aria-label', '阿嬤留下的痕跡，點一下翻面');
+        box.classList.add('flippable');
+        box.replaceChildren(el('div', { class: 'trace-flip-body' }, tracePic, backPic), el('p', { class: 'flip-hint' }, '點一下翻面'));
+        const flip = () => box.classList.toggle('flipped');
+        box.addEventListener('click', flip);
+        box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+      });
+      backPic.src = pic('trace-back.webp');
+    });
     tracePic.src = pic('trace.webp');
     const panel = el('div', { class: 'trace-text pending' }, el('h1', {}, '阿嬤留下的痕跡'), el('p', {}, text(Y.trace, 'trace')));
     const btn = el('button', { class: 'btn primary pending', onclick: () => { playIntro = true; go('talk'); } }, '往前走');
@@ -267,22 +295,25 @@
     $('screen-arrive').replaceChildren(screen);
     await sleep(400);
     await reveal([box], 1000);
-    await reveal([panel], 1000);
-    if (screen.isConnected) await showStartAnger(); // 反反：抵達時怒氣條才漲到起始怒氣
-    if (screen.isConnected) await reveal([btn], 0);
+    if (angerShown < 0) {                            // 反反：抵達時怒氣條才漲到起始怒氣，漲完馬上出現按鈕
+      await reveal([panel], 1000);
+      if (screen.isConnected) await showStartAnger();
+      if (screen.isConnected) await reveal([btn], 0);
+    } else await reveal([panel, btn], 0);           // 按鈕跟文字框一起出現
   }
 
   /* talk：新的一題（playIntro）播出場動畫（talkScreen），重新整理時直接全部顯示 */
   let playIntro = false;
-  function drawTalk() {
+  function drawTalk(keepStand = false) { // keepStand：剛選完，立繪等妖怪反應出現才換
     if (simple) return drawSimpleTalk();
     const qs = Y.dialogue || [], q = qs[S.q];
     if (!q) { calcPoints(); return go('review'); }
     const ans = S.answered ? S.answers[S.q] : null;
+    const stand = keepStand ? standShown : (ans && q.options[ans.i]?.stand) || q.stand;
     const intro = playIntro && !ans;
     playIntro = false;
     const talk = talkScreen(q, S.q, o => ({
-      lit: S.mingpanOn && o.type === 'understand' && !ans, picked: ans && ans.i === o.i, off: !!ans, pick: () => answer(o) }));
+      lit: S.mingpanOn && o.type === 'understand' && !ans, picked: ans && ans.i === o.i, off: !!ans, pick: () => answer(o) }), stand);
     talk.render(ans ? el('div', { class: 'reply', tabindex: '-1', 'aria-label': '妖怪的反應' },
       ans.reply ? el('p', { class: 'reply-text' }, text(ans.reply)) : null,
       el('button', { class: 'btn primary', onclick: nextQ }, S.q + 1 < qs.length ? '下一步' : '準備進入執念力場')) : null);
@@ -293,10 +324,10 @@
      look(o) 給每個選項：lit 命盤亮起、picked 選過、wrong 選錯、off 不能按、pick 按下去做的事。
      render(reply) 把畫面放上去（reply 是下面妖怪的反應那一塊）；intro() 播新一題的出場：
      場景字和立繪一起出現 → 妖怪對話框 → 妖怪的話（打字機）→「你的回應」→ 選項一列一列出現 */
-  function talkScreen(q, qi, look) {
+  function talkScreen(q, qi, look, stand) { // stand：這個畫面先放哪一張立繪
     const sceneP = q.scene ? el('p', { class: 'scene' }, text(q.scene, 'scene')) : null;
     const saysP = el('p', {}, text(q.says, 'says'));
-    const stand = standPic();
+    const standBox = standPic(stand);
     const line = el('div', { class: 'line' }, el('span', { class: 'speaker' }, N), saysP);
     const label = el('h2', { class: 'response-label', id: 'response-label' }, '你的回應');
     const buttons = (S.order[qi] || []).map((i, k) => {
@@ -305,14 +336,14 @@
         disabled: !!s.off, onclick: s.pick }, el('span', { class: 'abc' }, 'ABC'[k]), el('span', {}, text(blank(o.text) ? '……' : o.text)));
     });
     return {
-      render: reply => $('screen-talk').replaceChildren(el('div', { class: 'talk-layout' }, stand,
+      render: reply => $('screen-talk').replaceChildren(el('div', { class: 'talk-layout' }, standBox,
         el('div', { class: 'talk' }, sceneP, line,
           el('div', { class: 'options', role: 'group', 'aria-labelledby': 'response-label' }, label, buttons), reply))),
       intro: async () => {
-        hideAll([sceneP, stand, line, label, ...buttons]);
+        hideAll([sceneP, standBox, line, label, ...buttons]);
         saysP.replaceChildren();
         await sleep(600);
-        await reveal([sceneP, stand], 0);                                 // 場景字和立繪同時出現
+        await reveal([sceneP, standBox], 0);                              // 場景字和立繪同時出現
         await sleep(1800);
         await reveal([line], 900);                                        // 妖怪的對話框 → 打字機
         speak(); await typeText(saysP, q.says, 'says');
@@ -342,14 +373,16 @@
     S.answered = true; S.mingpanOn = false; save();
     /* 順序：我選 → 妖怪的反應（打字機）→（違反規則：跳規則日記）→ 好感／怒氣條變化 → 下一步 */
     holdMeters = true;
-    drawTalk();
+    const standAfter = o.stand || (Y.dialogue || [])[S.q]?.stand;
+    drawTalk(true);
     const reply = document.querySelector('#screen-talk.on .reply');
     const replyP = reply?.querySelector('.reply-text');
     const btn = reply?.querySelector('.btn');
     hideAll([replyP, btn]);
     focusGameContent(reply);
     await sleep(800);
-    if (replyP) { await reveal([replyP], 0); speak(); await typeText(replyP, o.reply); await sleep(1300); }
+    if (replyP) { await reveal([replyP], 0); setStand(standAfter); speak(); await typeText(replyP, o.reply); await sleep(1300); }
+    else setStand(standAfter);
     if (o.type === 'break-general' || o.type === 'break-special') {
       sfx('wrong');
       await popup(rulesDiary({ side: o.type === 'break-general' ? 'general' : 'special', no: Number(o.ruleNo) || null }), { button: '我記住了' });
@@ -371,32 +404,37 @@
     const failed = S.result === '失敗', won = S.result === '收服';
     const talk = talkScreen(q, 0, o => ({
       lit: S.mingpanOn && o.type === 'correct' && !S.result, wrong: S.wrong.includes(o.i), picked: won && S.answers[0]?.i === o.i,
-      off: !!S.result || S.wrong.includes(o.i), pick: () => answerSimple(o) }));
+      off: !!S.result || S.wrong.includes(o.i), pick: () => answerSimple(o) }), playing ? standShown : standAfter);
     let reply = null, replyP = null, after = [];
     const lastWrong = q.options[S.wrong.at(-1)];
     const said = won ? q.options[S.answers[0]?.i] : lastWrong; // 妖怪回應的是哪一個選項
+    const standAfter = said?.stand || q.stand;
+    const playing = play === 'wrong' || play === 'right';      // 剛選完：立繪等妖怪反應出現才換
     if (won) { // 答對：妖怪的回應 →（好妖）阿嬤的話 → 收服
       replyP = said?.reply ? el('p', { class: 'reply-text' }, text(said.reply)) : null;
       after = [Y.faction === 'good' ? diaryPage(el('h4', {}, '阿嬤的話'), el('p', {}, diaryText(Y.grandmaWords, 'grandmaWords'))) : null,
-        el('button', { class: 'btn primary', onclick: () => go('capture') }, `成功找回${N}日記頁`)].filter(Boolean);
+        el('button', { class: 'btn primary', onclick: findPage }, `成功找回${N}日記頁`)].filter(Boolean);
       reply = el('div', { class: 'reply grandma-words', tabindex: '-1', 'aria-label': '妖怪的反應' }, replyP, ...after);
     } else if (lastWrong) {
       replyP = lastWrong.reply ? el('p', { class: 'reply-text' }, text(lastWrong.reply)) : null;
       after = failed
-        ? [el('p', { class: 'hint' }, `${N}不再理你了。這一趟只能先回地圖頁。`), el('button', { class: 'btn primary', onclick: () => leaveLevel(false) }, '回地圖頁')]
+        ? [el('p', { class: 'hint' }, `${N}不再回應你了。這一趟只能先回地圖頁。`), el('button', { class: 'btn primary', onclick: () => leaveLevel(false) }, '回地圖頁')]
         : [el('p', { class: 'hint' }, '再想想，重新選一次。')];
       reply = el('div', { class: 'reply', tabindex: '-1', 'aria-label': '妖怪的反應' }, replyP, ...after);
     }
     talk.render(reply);
     updateRelic();
     if (play === 'intro') talk.intro();
-    if (play === 'wrong' || play === 'right') (async () => {
+    if (playing) (async () => {
       hideAll([replyP, ...after]);
       if (replyP) replyP.replaceChildren();
       focusGameContent(reply);
       await sleep(800);
-      if (replyP) { await reveal([replyP], 0); speak(); await typeText(replyP, said.reply); await sleep(1300); }
-      await reveal(after, 1200);
+      if (replyP) { await reveal([replyP], 0); setStand(standAfter); speak(); await typeText(replyP, said.reply); }
+      else setStand(standAfter);
+      if (after.length > 1) await sleep(1300);          // 只有一顆按鈕：打完字馬上出現
+      await reveal(after.slice(0, -2), 1200);
+      await reveal(after.slice(-2), 0);                 // 按鈕跟它前面那個（阿嬤的話、提示）一起出現
       focusGameContent(after.at(-1));
     })();
   }
@@ -425,7 +463,7 @@
   }
 
   /* 故事複習 */
-  /* 故事複習：日記、半透明白色遮罩和字一起出現 → 按鈕 */
+  /* 故事複習：日記、半透明白色遮罩、字和按鈕一起出現 */
   async function drawReview() {
     calcPoints();
     const mask = el('div', { class: 'diary-mask review-paper' }, el('p', {}, text(Y.review, 'review')));
@@ -434,8 +472,7 @@
     const screen = el('div', { class: 'inner narrow center review' }, el('h2', {}, `${N}的故事`), book, btn);
     $('screen-review').replaceChildren(screen);
     await sleep(600);
-    await reveal([book], 1600); // 遮罩在日記裡，跟日記一起出現
-    if (screen.isConnected) await reveal([btn], 0);
+    await reveal([book, btn], 0); // 遮罩在日記裡，跟日記一起出現；按鈕也一起
   }
 
   /* shop：不用點數，每個人都挑 settings.shop.slots 件放進背包（挑滿才能進執念力場）。
@@ -525,23 +562,22 @@
     const meters = el('div', { class: 'battle-meters' }, bar('你的命數', S.playerHp, settings.hp.max, 'player', S.log[S.round]?.note), bar(`${N}的執念`, S.yokaiHp, B.yokaiHp, 'yokai'));
     if (!S.result && S.round === 0 && !S.log[0] && hpNote()) // 第一回合還沒出手：命數條下面說明命數為什麼是這樣
       meters.firstChild.append(el('small', { class: 'battle-meter-note hp-why' }, hpNote()));
-    const stand = standPic();
+    const stand = standPic(Y.battle?.stand);
     const layout = el('div', { class: 'battle' }, meters, el('div', { class: 'talk-layout' }, stand, talk));
     let roundP, rageLine, ragePs, hint, bagBox;
     if (S.result) {
       const win = S.result === '收服';
       const endText = win ? `${N}放下了執念。` : `${N}的執念還是比你的命數重，你收服不了他。`; // 輸贏 = 最後一回合後命數和執念比大小
       const endP = el('p', {}, endText), endLine = el('div', { class: 'line' }, endP);
-      const after = win ? el('button', { class: 'btn primary', onclick: () => go('capture') }, `成功找回${N}日記頁`)
+      const after = win ? el('button', { class: 'btn primary', onclick: findPage }, `成功找回${N}日記頁`)
         : el('div', {}, el('p', {}, '回到地圖後可以再挑戰一次。'), el('button', { class: 'btn primary', onclick: () => leaveLevel(false) }, '回地圖頁'));
       talk.append(el('p', { class: 'step-no' }, '執念力場結束'), endLine, after);
       const endNo = talk.querySelector('.step-no');
-      if (battleIntro) (async () => {           // 剛打完：「執念力場結束」和結果一起出現，再出現按鈕
+      if (battleIntro) (async () => {           // 剛打完：「執念力場結束」、結果和按鈕一起出現
         battleIntro = null;
         hideAll([endNo, endLine, after]);
         await sleep(800);
-        await reveal([endNo, endLine], 0);
-        await sleep(1800); await reveal([after], 0);
+        await reveal([endNo, endLine, after], 0);
       })();
     } else {
       const log = S.log[S.round];
@@ -564,7 +600,7 @@
       else talk.append(hint = el('p', { class: 'hint' }, '背包空了，你沒有東西可以拿出來。'), bagBox = el('button', { class: 'btn primary', onclick: () => use(null) }, '撐過這一回合'));
     }
     $('screen-battle').replaceChildren(layout);
-    /* 剛進決戰：血量條 → 立繪 → 第幾回合 → 妖怪的話（打字機）→ 提示 → 背包。新的一回合：從「第幾回合」開始 */
+    /* 剛進決戰：血量條 → 立繪 → 第幾回合 → 妖怪的話（打字機）→ 提示和背包。新的一回合：從「第幾回合」開始 */
     const intro = battleIntro; battleIntro = null;
     if (intro && roundP && !S.log[S.round]) (async () => {
       const lineText = (Y.battle.lines || [])[S.round];
@@ -577,8 +613,7 @@
       await sleep(1200);
       speak(); await typeText(ragePs, lineText, 'battle.lines');                 // 然後才打字
       await sleep(1300);
-      await reveal([hint], 1000);
-      await reveal([bagBox], 0);
+      await reveal([hint, bagBox], 0); // 提示和背包一起出現
     })();
     if (hits.length) playRound(layout, hits.reverse()); // 先播執念，再播你的命數
   }
@@ -598,7 +633,6 @@
     layout.classList.add('dimming'); document.body.classList.add('dimmed');   // 血量條變化時，畫面其他地方變暗
     for (const hit of hits) { if (!layout.isConnected) break; await hit(); }
     layout.classList.remove('dimming'); document.body.classList.remove('dimmed');
-    await sleep(600);
     if (!layout.isConnected) return;
     await reveal([btn], 0);
     focusGameContent(btn);
@@ -628,16 +662,25 @@
     save(); drawBattle();
   }
 
-  /* 收服 */
+  /* 收服：收下這隻的銅錢（只收一次）；回傳這次剛好湊滿枚數、解鎖的阿嬤故事 */
+  function takeCoin() {
+    if (S.coinTaken || preview) return [];
+    const p = getProgress(), before = p.captured.length;
+    if (!p.captured.includes(id)) p.captured.push(id);
+    saveProgress(p); S.coinTaken = true; save(); clearTrip(); sfx('capture');
+    $('coin-count').textContent = `${p.captured.length}/14`;
+    return grandma.stories.filter(s => before < s.coins && p.captured.length >= s.coins);
+  }
+  /* 按「成功找回」：收下銅錢 → 湊滿 3／6／14 枚就先在這個畫面跳出阿嬤那頁 → 進「找回的日記頁」 */
+  let finding = false;
+  async function findPage() {
+    if (finding) return; finding = true; // 連點兩下不會跳兩次
+    for (const s of takeCoin()) await popup(grandmaPage(grandma, s), { button: '闔上日記' });
+    go('capture');
+  }
   async function drawCapture() {
     if (S.result !== '收服') return go('battle');
-    let unlocked = [];
-    if (!S.coinTaken && !preview) {
-      const p = getProgress(), before = p.captured.length;
-      if (!p.captured.includes(id)) p.captured.push(id);
-      unlocked = grandma.stories.filter(s => before < s.coins && p.captured.length >= s.coins);
-      saveProgress(p); S.coinTaken = true; save(); clearTrip(); sfx('capture');
-    }
+    takeCoin(); // 直接打開收服畫面（重新整理）時也要收到銅錢
     const coins = getProgress().captured.length;
     $('coin-count').textContent = `${coins}/14`;
     $('screen-capture').replaceChildren(el('div', { class: 'inner capture' },
@@ -647,21 +690,10 @@
           yokaiPage(Y, el('h4', {}, '阿嬤和妖怪們')),
           el('p', { class: 'got-coin' }, el('span', { class: 'coin big' }), `${N}交出了阿嬤留下的銅錢。你已經收回 ${coins} 枚。`),
           el('a', { class: 'btn primary back-hunt', href: 'map.html' }, coins >= 14 ? '回到地圖' : '回到地圖繼續尋妖')))));
-    /* 收服的當下：彈窗左右對開，左邊圖卡、右邊這隻妖怪和阿嬤的故事；關掉後，湊滿 3／6／14 枚就接著跳阿嬤的故事 */
-    if (!S.capturePopped) {
-      S.capturePopped = true; save();
-      await popup(el('div', { class: 'capture-pop' },
-        el('h2', {}, `找回的日記頁：${N}`),
-        el('div', { class: 'capture-spread' }, drawCard(Y, id),
-          yokaiPage(Y, el('h4', {}, '阿嬤和妖怪們')))), { button: '收起來' });
-    }
-    for (const s of unlocked)
-      await popup(grandmaPage(grandma, s), { button: '闔上日記' });
     /* 收回的銅錢達 settings.endAfter：右下角多一顆「回阿嬤房間」（「地圖頁」那顆也還在） */
     if (coins >= settings.endAfter && !document.querySelector('.return-home')) {
       const home = el('a', { class: 'btn small return-home pending', href: 'index.html#ending' }, '回阿嬤房間');
       $('corner').prepend(home);
-      await sleep(reducedMotion() ? 0 : 600);
       home.classList.remove('pending'); home.classList.add('appear');
     }
   }
