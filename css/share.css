@@ -17,7 +17,7 @@
   --grey: #8b857c;
   --todo: #f2c94c;
   --favor: #e3b341;   /* 好感：金黃色 */
-  --anger: #d8402c;   /* 怒氣：紅色 */
+  --anger: #d8402c;   /* 反感：紅色 */
   --serif: 'PMingLiU', 'Songti TC', 'Noto Serif TC', serif;
   --w: min(1080px, 92vw);
 }

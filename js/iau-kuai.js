@@ -25,7 +25,7 @@
   const B = settings.battle;
   const pic = f => yokaiImage(id, f);
   const N = Y.name;
-  const simple = Y.faction === 'good' || Y.faction === 'neutral'; // 好妖、中立：只有 1 題，沒有好感／怒氣、沒有執念力場
+  const simple = Y.faction === 'good' || Y.faction === 'neutral'; // 好妖、中立：只有 1 題，沒有好感／反感、沒有執念力場
 
   /* 這一趟的資料來自地圖頁；直接打開這個網址 = 預覽模式（不存檔，遺物和擲筊可以用網址參數指定） */
   let trip = getTrip();
@@ -34,7 +34,7 @@
     trip = { id, relic: param('relic') || null, jiaobei: param('jiaobei') || '正正' };
   }
   const rollEffect = settings.jiaobei.find(roll => roll.result === trip.jiaobei)?.id;
-  const startAnger = settings.jiaobei.find(roll => roll.id === 'startAnger')?.anger || 0; // 反反：一開始的怒氣
+  const startAnger = settings.jiaobei.find(roll => roll.id === 'startAnger')?.anger || 0; // 反反：一開始的反感
 
   /* 關卡進度：每一步做完就存，重新整理會回到同一步。
      選項一按下去就算數，重新整理也不能反悔；只有「回地圖頁」會把這一趟作廢。 */
@@ -107,14 +107,14 @@
     setBgm(!simple && !['arrive', 'talk'].includes(want) ? 'battle' : 'yokai'); // 壞妖進執念力場（結算、商店、戰鬥、收服）換音樂；好妖、中立一直是遇妖音樂
     if (want !== 'arrive' && angerShown < 0) { angerShown = 0; S.startShown = true; save(); } // 沒經過抵達畫面就不播
     ({ arrive: drawArrive, talk: drawTalk, review: drawReview, shop: drawShop, battle: drawBattle, capture: drawCapture })[want]();
-    $('bottombar').classList.toggle('hidden', simple || !['arrive', 'talk'].includes(want)); // 好妖、中立不顯示好感／怒氣和擲筊
+    $('bottombar').classList.toggle('hidden', simple || !['arrive', 'talk'].includes(want)); // 好妖、中立不顯示好感／反感和擲筊
     updateBar();
     toTop();
   }
   const go = s => { if (hash() === s) show(); else location.hash = s; };
   window.addEventListener('hashchange', show);
 
-  /* 下方列：好感／怒氣條、擲筊結果、遺物 */
+  /* 下方列：好感／反感條、擲筊結果、遺物 */
   const relic = () => settings.relics.find(r => r.id === trip.relic);
   const questionCount = (Y.dialogue || []).length;
   const optionTypes = Object.values(settings.optionTypes);
@@ -122,7 +122,7 @@
   const maxAnger = Math.max(1, questionCount * Math.max(0, ...optionTypes.map(type => type.anger)) + startAnger);
   const meters = [
     { key: 'favor', label: '好感', max: maxFavor, read: () => S.favor },
-    { key: 'anger', label: '怒氣', max: maxAnger, read: () => S.anger + angerShown }
+    { key: 'anger', label: '反感', max: maxAnger, read: () => S.anger + angerShown }
   ].map(({ key, label, max, read }) => {
     const number = el('b', { id: key }, '0');
     const fill = el('i');
@@ -133,8 +133,8 @@
     return { max, read, number, track, fill, gauge, shown: null };
   });
   let spotlightRun = Promise.resolve();
-  /* 擲筊的效果也用怒氣條動畫表現（不寫數字，條下面出現 settings.json jiaobei 的 note）：
-     反反＝條先停在沒有怒氣，抵達時再漲到起始怒氣；正反＝第一次的怒氣先漲上去，再退回來。
+  /* 擲筊的效果也用反感條動畫表現（不寫數字，條下面出現 settings.json jiaobei 的 note）：
+     反反＝條先停在沒有反感，抵達時再漲到起始反感；正反＝第一次的反感先漲上去，再退回來。
      angerShown 只影響畫面上的條，存檔裡的 S.anger 一直是真正的值。 */
   const rollNote = settings.jiaobei.find(roll => roll.id === rollEffect)?.note || '';
   if (S.answers.length || S.points !== null) S.startShown = true;
@@ -176,16 +176,30 @@
     .filter(v => !blank(v)).forEach(v => { new Image().src = pic(standFile(v)); });
   /* 一句一句出現：先把要出現的東西藏起來，再照順序一個一個淡入 */
   const hideAll = nodes => nodes.forEach(n => n && n.classList.add('pending'));
-  /* 畫面不會自己往下捲：每進一段新的（換畫面、下一題、下一回合）回到最上面，由玩家自己往下看 */
+  /* 每進一段新的（換畫面、下一題、下一回合、看結果）先回到最上面 */
   const toTop = () => window.scrollTo(0, 0);
+  /* 剛出現的東西如果在畫面下面看不到（或被下方的好感／反感列、右下按鈕擋住），就自動往下捲到它（手機尤其需要）。
+     只往下捲；東西比畫面還高時，捲到它的頂端剛好在上方工具列下面為止。 */
+  function keepInView(n) {
+    const r = n.getBoundingClientRect();
+    if (!r.height) return;
+    const bar = $('bottombar'), topbar = document.querySelector('.topbar'), corner = $('corner');
+    const bottom = Math.min(bar && !bar.classList.contains('hidden') ? bar.getBoundingClientRect().top : innerHeight,
+      corner ? corner.getBoundingClientRect().top : innerHeight); // 也不要被右下的「加快」「地圖頁」擋住
+    const stuck = document.querySelector('.screen.on .battle-meters'); // 執念力場的命數條黏在上面，也不要被它擋住
+    const top = (topbar ? topbar.getBoundingClientRect().bottom : 0) + (stuck ? stuck.offsetHeight : 0);
+    const by = Math.min(r.bottom + 16 - bottom, r.top - top - 16);
+    if (by > 0) window.scrollBy({ top: by, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  }
   async function reveal(nodes, gap = 1000) {
     for (const n of nodes) {
       if (!n) continue;
       n.classList.remove('pending'); n.classList.add('appear');
+      keepInView(n);
       await sleep(reducedMotion() ? 0 : gap);
     }
   }
-  /* 好感／怒氣有變化時：整條放大變成畫面重點 → 變化的那格「一格接一格」往上或往下跑 → 縮回去。
+  /* 好感／反感有變化時：整條放大變成畫面重點 → 變化的那格「一格接一格」往上或往下跑 → 縮回去。
      回傳的 Promise 在動畫跑完才結束，呼叫的地方 await 它，再進入下一步。
      holdMeters = true 時先不動（等妖怪的反應出現完再動）。 */
   let holdMeters = false;
@@ -238,7 +252,7 @@
     if (r && !S.relicUsed && S.points === null) {
       if (r.id === 'mingpan') can = screenNow === 'talk' && !S.answered && !S.result;
       if (r.id === 'radio') can = !S.result;
-      if (r.id === 'amulet') can = !simple && S.anger > 0; // 好妖、中立沒有怒氣，平安符沒有作用
+      if (r.id === 'amulet') can = !simple && S.anger > 0; // 好妖、中立沒有反感，平安符沒有作用
     }
     b.disabled = !can;
     b.classList.toggle('ready', can);
@@ -283,7 +297,7 @@
     $('screen-arrive').replaceChildren(screen);
     await sleep(400);
     await reveal([box], 1000);
-    if (angerShown < 0) {                            // 反反：抵達時怒氣條才漲到起始怒氣，漲完馬上出現按鈕
+    if (angerShown < 0) {                            // 反反：抵達時反感條才漲到起始反感，漲完馬上出現按鈕
       await reveal([panel], 1000);
       if (screen.isConnected) await showStartAnger();
       if (screen.isConnected) await reveal([btn], 0);
@@ -341,9 +355,11 @@
       }
     };
   }
-  /* 鍵盤、讀屏的焦點移到剛出現的東西上（不捲動畫面） */
+  /* 鍵盤、讀屏的焦點移到剛出現的東西上，看不到就往下捲到它 */
   function focusGameContent(target) {
-    if (target) target.focus({ preventScroll: true });
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    keepInView(target);
   }
   /* 規則日記（違反規則、收音機）：標題（「日記上不是寫了嗎？」等）寫在日記本和遮罩外面、日記上方；
      日記、遮罩、規則一起出現 */
@@ -354,11 +370,11 @@
   async function answer(o) {
     const t = settings.optionTypes[o.type] || { favor: 0, anger: 0 };
     let anger = t.anger, cancelled = 0;
-    if (anger > 0 && rollEffect === 'cancelAnger' && !S.angerCancelled) { S.angerCancelled = true; cancelled = anger; anger = 0; } // 正反：第一次的怒氣抵銷
+    if (anger > 0 && rollEffect === 'cancelAnger' && !S.angerCancelled) { S.angerCancelled = true; cancelled = anger; anger = 0; } // 正反：第一次的反感抵銷
     S.favor += t.favor; S.anger += anger;
     S.answers[S.q] = { i: o.i, type: o.type, reply: o.reply || '' };
     S.answered = true; S.mingpanOn = false; save();
-    /* 順序：我選 → 妖怪的反應（打字機）→（違反規則：跳規則日記）→ 好感／怒氣條變化 → 下一步 */
+    /* 順序：我選 → 妖怪的反應（打字機）→（違反規則：跳規則日記）→ 好感／反感條變化 → 下一步 */
     holdMeters = true;
     const standAfter = o.stand || (Y.dialogue || [])[S.q]?.stand;
     drawTalk(true);
@@ -375,7 +391,7 @@
       await popup(rulesDiary({ side: o.type === 'break-general' ? 'general' : 'special', no: Number(o.ruleNo) || null }), { button: '我記住了' });
     }
     holdMeters = false;
-    if (cancelled) {            // 正反：怒氣條先漲上去，再出現說明小字、退回來
+    if (cancelled) {            // 正反：反感條先漲上去，再出現說明小字、退回來
       angerShown = cancelled; await updateBar('', true);
       angerShown = 0; await updateBar(rollNote);
     } else await updateBar();
