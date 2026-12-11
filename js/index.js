@@ -16,7 +16,7 @@
   note.replaceChildren(el('span', {}, leftPage), el('span', {}, text(rightPage.join('\n'))));
 
   /* 每一步是一串「一個接一個」的動作，做完才出現按鈕。
-     日記只有兩種樣子：不翻 = share-img/diary-upright.webp、翻動（按「查看封底」）= share-img/diary-torn.gif（破爛的日記，不停重播，見 share.js）。 */
+     日記只有兩種樣子：不翻 = share-img/diary-upright.webp、翻動（按「查看封底」）= share-img/diary-torn.webp（破爛的日記，不停重播，見 share.js）。 */
   const say = async line => {
     narration.classList.toggle('hidden', !line);
     $('narration-announcement').textContent = line || '';
@@ -40,7 +40,7 @@
       await say('');
       note.classList.add('hidden');
       stage.classList.remove('opening-diary');
-      await Promise.all([flipDiary(sheet, 'diary-torn'), say(o.tornPages)]); // 破爛的日記翻頁，GIF 一直重播
+      await Promise.all([flipDiary(sheet, 'diary-torn'), say(o.tornPages)]); // 破爛的日記翻頁，動畫一直重播
     } },
     { play: async () => {
       await say('');

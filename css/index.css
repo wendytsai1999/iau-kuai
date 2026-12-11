@@ -57,7 +57,7 @@ body:has(#opening:not(.hidden)) .topbar .logo { visibility: hidden; }
   aspect-ratio: 3 / 2;
   container-type: inline-size;
 }
-/* 日記本：平常顯示日記插圖，翻動時由 share.css 顯示翻頁 GIF。 */
+/* 日記本：平常顯示日記插圖，翻動時由 share.css 顯示翻頁動畫。 */
 .diary-sheet {
   position: absolute; inset: 0;
   background: var(--diary-img, none) center / contain no-repeat, #e6d8bb;

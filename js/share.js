@@ -61,18 +61,18 @@ async function loadShared() {
 }
 
 /* ---------- 日記等共用圖（放進 share-img/ 就會自動用上）----------
-   規則：靜態圖 → .webp；動畫 → .gif。
+   靜態圖和動畫都用 .webp（動畫 webp 比 gif 小很多）。
    沒有圖時，畫面用 CSS 畫的矩形代替；有圖時會設 CSS 變數 --名字-img 和 <html> 的 class has-名字-img。
      share-img/diary-upright.webp   日記本（攤開的書）  → 開場、規則日記、故事複習（--diary-img）
-     share-img/diary-flip.gif       日記本翻頁（動畫）  → flipDiary()，播 DIARY_FLIP_MS 毫秒（地圖的規則日記）
-     share-img/diary-torn.gif       破爛日記翻頁（動畫）→ flipDiary(box, 'diary-torn')：開場「你往前翻，發現有 14 頁有問題」
+     share-img/diary-flip.webp      日記本翻頁（動畫）  → flipDiary()，播 DIARY_FLIP_MS 毫秒（地圖的規則日記）
+     share-img/diary-torn.webp      破爛日記翻頁（動畫）→ flipDiary(box, 'diary-torn')：開場「你往前翻，發現有 14 頁有問題」
      share-img/diary-page-wide.webp 日記紙（單張）      → diaryPage()：找回的日記頁、阿嬤的話、阿嬤的故事、結局 */
 const SHARE_PICS = {
-  diary: 'diary-upright.webp', 'diary-flip': 'diary-flip.gif', 'diary-torn': 'diary-torn.gif',
+  diary: 'diary-upright.webp', 'diary-flip': 'diary-flip.webp', 'diary-torn': 'diary-torn.webp',
   'diary-page-wide': 'diary-page-wide.webp'
 };
-const DIARY_FLIP_MS = 1800; // 翻頁 GIF 等多久才出下一步（GIF 本身一輪 12 格 × 0.25 秒 = 3 秒，會繼續重播）
-const sharePicSize = {}; // GIF 的長寬，翻頁時框照這個比例
+const DIARY_FLIP_MS = 1800; // 翻頁動畫等多久才出下一步（動畫本身一輪 12 格 × 0.25 秒 = 3 秒，會繼續重播）
+const sharePicSize = {}; // 翻頁動畫的長寬，翻頁時框照這個比例
 const sharePicFound = {};
 Object.entries(SHARE_PICS).forEach(([name, file]) => {
   sharePicFound[name] = new Promise(resolve => {
@@ -94,21 +94,21 @@ const isFast = () => localStorage.getItem(FAST_KEY) === '1';
 const pace = ms => isFast() ? ms / 4 : ms; // 普通速度＝程式裡寫的時間
 document.documentElement.classList.toggle('fast', isFast());
 /* 動畫和動畫之間的停頓：程式裡寫的時間 × GAP（想再快就調小，1 = 程式裡寫的長度）。
-   打字機和翻頁 GIF 不受 GAP 影響，用 wait()。 */
+   打字機和翻頁動畫不受 GAP 影響，用 wait()。 */
 const GAP = 0.65;
 const wait = ms => new Promise(r => setTimeout(r, pace(ms)));
 const sleep = ms => wait(ms * GAP);
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* 在日記框（.diary-sheet 或 .rules-book）上播翻頁 GIF。
+/* 在日記框（.diary-sheet 或 .rules-book）上播翻頁動畫。
    which = 'diary-flip'（一般翻頁）或 'diary-torn'（破爛的日記）；沒那張就用 diary-flip。
-   GIF 不停重播，不換回靜態日記；等 DIARY_FLIP_MS 後才結束，讓下一步按鈕在那之後出現。
-   兩張 GIF 都沒有時，框裡是寫著「翻動中」的矩形。 */
+   動畫不停重播，不換回靜態日記；等 DIARY_FLIP_MS 後才結束，讓下一步按鈕在那之後出現。
+   兩張動畫都沒有時，框裡是寫著「翻動中」的矩形。 */
 async function flipDiary(box, which = 'diary-flip') {
   let src = await sharePicFound[which];
   if (!src && which !== 'diary-flip') { which = 'diary-flip'; src = await sharePicFound[which]; }
   if (src) {
-    box.style.setProperty('--flip-now', `url("${src}?t=${Date.now()}")`); // 加 ?t= 讓 GIF 從第一格開始播
+    box.style.setProperty('--flip-now', `url("${src}?t=${Date.now()}")`); // 加 ?t= 讓動畫從第一格開始播
     const [w, h] = sharePicSize[which]; box.style.setProperty('--flip-ratio', `${w} / ${h}`);
   }
   box.classList.add('flipping');

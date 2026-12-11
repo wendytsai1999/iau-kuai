@@ -127,6 +127,8 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
 .gauge-track i { display: block; height: 100%; background: var(--gauge-color); border-radius: inherit; transition: width .3s ease; }
 .roll-status { display: flex; align-items: center; gap: .42rem; padding-left: .9rem; border-left: 1px solid var(--edge); color: var(--paper2); font-size: .82rem; }
 .roll-faces { display: flex; align-items: center; gap: .2rem; }
+/* 擲筊效果的說明小字，一直留在銅錢旁邊 */
+.roll-hint { max-width: 11rem; color: var(--paper2); font-size: .72rem; line-height: 1.45; }
 .roll-faces i {
   display: block; width: 1.4rem; height: 1.4rem;
   background: url("../share-img/coin-front.webp") center / contain no-repeat; /* 擲筊結果：正面 */

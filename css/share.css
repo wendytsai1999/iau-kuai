@@ -145,10 +145,10 @@ h1, h2, h3, h4 { text-wrap: balance; }
   border: 1px solid #ffffff59; border-radius: .35rem; box-shadow: 0 .4rem 1.2rem #0003;
   backdrop-filter: blur(3px);
 }
-/* 日記本只有兩種樣子：不翻 = diary-upright.webp、翻動 = diary-flip.gif。
-   翻動時同一個日記框把 webp 藏起來、改播 gif（flipDiary() 設 --flip-now）；不會多出另一個矩形。
-   gif（diary-flip 354×263、diary-torn 353×281，比例由 flipDiary 設 --flip-ratio）不停重播；上面留了翹起來那頁的空間：跟框同寬、底部對齊，翹起的頁可以超出框的上緣。
-   沒有 gif 時，同一個日記矩形上寫「翻動中」。 */
+/* 日記本只有兩種樣子：不翻 = diary-upright.webp、翻動 = diary-flip.webp（動畫）。
+   翻動時同一個日記框把 webp 藏起來、改播翻頁動畫（flipDiary() 設 --flip-now）；不會多出另一個矩形。
+   動畫（diary-flip 354×263、diary-torn 353×281，比例由 flipDiary 設 --flip-ratio）不停重播；上面留了翹起來那頁的空間：跟框同寬、底部對齊，翹起的頁可以超出框的上緣。
+   沒有動畫時，同一個日記矩形上寫「翻動中」。 */
 .diary-sheet.flipping, .diary-box.flipping { background: #e6d8bb; }
 .has-diary-flip-img .diary-sheet.flipping, .has-diary-flip-img .diary-box.flipping { background: none; border: 0; box-shadow: none; }
 .has-diary-flip-img .flipping::before {
@@ -156,7 +156,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
   background: var(--flip-now, none) center bottom / contain no-repeat;
 }
 .flipping > * { visibility: hidden; }
-/* 規則日記：遮罩和規則不藏，直接壓在下面播放的翻頁 GIF 上 */
+/* 規則日記：遮罩和規則不藏，直接壓在下面播放的翻頁動畫上 */
 .rules-book > .rules-page { position: relative; z-index: 1; }
 .rules-book.flipping > * { visibility: visible; }
 html:not(.has-diary-flip-img) .flipping::after {
@@ -207,9 +207,10 @@ html:not(.has-diary-flip-img) .flipping::after {
 @media (prefers-reduced-motion: reduce) { .rules-page li.broken, .rules-page ol.broken { animation: none; } }
 
 .popup:has(.rules-book) {
-  max-width: 46rem; background: transparent; box-shadow: none; border: 0; padding: .4rem;
+  max-width: min(62rem, 96vw); background: transparent; box-shadow: none; border: 0; padding: .4rem;
 }
-.popup .rules-book { margin: 0 auto; }
+/* 關卡裡跳出的規則日記：盡量寬（規則多也少捲動），但整本要放得進彈窗的高度（86vh 扣掉上方標題） */
+.popup .rules-book { margin: 0 auto; width: min(100%, 60rem, calc((86vh - 6rem) * var(--diary-ratio, 1.5))); }
 /* 違反規則／收音機的標題：寫在日記本和遮罩外面，日記上方 */
 .rules-hint { margin: 0 0 1rem; color: var(--gold); font-family: var(--serif); font-size: 1.5rem; letter-spacing: .12em; text-shadow: 0 2px 8px #000; }
 .rules-page h2 { font-size: 1.22rem; letter-spacing: .06em; }

@@ -144,13 +144,20 @@
     angerShown = 0; S.startShown = true; save();
     await updateBar(rollNote);
   }
-  /* 左下的擲筊銅錢：一開始就擺著這趟的結果，不做投擲動畫（免得以為又擲了一次） */
+  /* 左下的擲筊銅錢：一開始就擺著這趟的結果，不做投擲動畫（免得以為又擲了一次）。
+     旁邊一直留著效果的小字（settings.json jiaobei 的 hint；正反用掉之後換成 hintUsed） */
   const roll = $('roll-status'), coinFaces = [...roll.querySelectorAll('i')];
+  const rollInfo = settings.jiaobei.find(x => x.result === trip.jiaobei) || {};
   const setFaces = () => coinFaces.forEach((coin, i) => coin.classList.toggle('reverse', trip.jiaobei[i] === '反'));
+  function updateRollHint() {
+    const hint = (S.angerCancelled && rollInfo.hintUsed) || rollInfo.hint || '';
+    $('roll-hint').textContent = hint;
+    roll.setAttribute('aria-label', `擲筊結果：${trip.jiaobei}${hint ? `。${hint}` : ''}`);
+  }
   if (/^[正反]{2}$/.test(trip.jiaobei)) {
-    roll.setAttribute('aria-label', `擲筊結果：${trip.jiaobei}`);
     roll.title = `擲筊：${trip.jiaobei}`;
     setFaces();
+    updateRollHint();
     roll.classList.remove('hidden');
   }
 
@@ -171,9 +178,14 @@
     if (!box || file === standShown) return;
     standShown = file; box.replaceChildren(standImg(file));
   }
-  /* 會換到的立繪先載好，換的時候不會閃一下 */
-  [...(Y.dialogue || []).flatMap(q => [q?.stand, ...(q?.options || []).map(o => o?.stand)]), Y.battle?.stand]
-    .filter(v => !blank(v)).forEach(v => { new Image().src = pic(standFile(v)); });
+  /* 這一關後面會用到的圖先在背景載好（等眼前這個畫面的圖先開始載），換畫面、換立繪時不用等 */
+  setTimeout(() => {
+    const stands = [...(Y.dialogue || []).flatMap(q => [q?.stand, ...(q?.options || []).map(o => o?.stand)]), Y.battle?.stand]
+      .filter(v => !blank(v)).map(standFile);
+    const later = simple ? ['full.webp', 'q.webp']
+      : ['full.webp', 'bg-q2.webp', 'bg-q3.webp', 'bg-battle.webp', 'item-main.webp', 'item-good.webp', 'q.webp'];
+    [...new Set([...later, ...stands])].forEach(f => { new Image().src = pic(f); });
+  }, 1500);
   /* 一句一句出現：先把要出現的東西藏起來，再照順序一個一個淡入 */
   const hideAll = nodes => nodes.forEach(n => n && n.classList.add('pending'));
   /* 每進一段新的（換畫面、下一題、下一回合、看結果）先回到最上面 */
@@ -215,6 +227,7 @@
       m.shown = value;
     }
     updateRelic();
+    if (!roll.classList.contains('hidden')) updateRollHint();
     if (!changed.length) return spotlightRun;
     const bar = $('bottombar');
     spotlightRun = (async () => {
@@ -569,7 +582,7 @@
     let roundP, rageLine, ragePs, hint, bagBox;
     if (S.result) {
       const win = S.result === '收服';
-      const endText = win ? `${N}放下了執念。` : `${N}的執念還是比你的命數重，你收服不了他。`; // 輸贏 = 最後一回合後命數和執念比大小
+      const endText = win ? `你的命數比${N}的執念還重，你收服了${N}。` : `${N}的執念還是比你的命數重，你收服不了他。`; // 輸贏 = 最後一回合後命數和執念比大小
       const endP = el('p', {}, endText), endLine = el('div', { class: 'line' }, endP);
       const after = win ? el('button', { class: 'btn primary', onclick: findPage }, `成功找回${N}日記頁`)
         : el('div', {}, el('p', {}, '回到地圖後可以再挑戰一次。'), el('button', { class: 'btn primary', onclick: () => leaveLevel(false) }, '回地圖頁'));
