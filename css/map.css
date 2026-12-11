@@ -1,4 +1,4 @@
-/* map.css — yokai map, relics, jiaobei, rules */
+/* map.css — 妖怪地圖、遺物、擲筊、規則日記 */
 .step {
   min-height: calc(100vh - 52px); padding: 6vh 0 10vh;
   background: radial-gradient(ellipse at 50% 30%, #1c1420, var(--ink) 70%);
@@ -89,7 +89,7 @@
   .relic .relic-pic { width: 72px; height: 72px; flex: none; }
 }
 
-/* names only on hover */
+/* 名字滑過去才出現 */
 .marker text.name { opacity: 0; transition: opacity .2s; }
 .marker:hover text.name, .marker:focus text.name { opacity: 1; }
 
@@ -109,7 +109,7 @@
 @keyframes roll-right { from { right: calc(50% - 26px); } to { right: 0; } }
 @keyframes roller-fade { to { opacity: 0; } }
 
-/* shared pictures */
+/* 共用圖片 */
 #step-pick { position: relative; background-size: cover; background-position: center; }
 #step-pick.has-bg::before {
   content: ''; position: absolute; inset: 0;

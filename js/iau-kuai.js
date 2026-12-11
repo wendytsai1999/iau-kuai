@@ -1,10 +1,10 @@
-/* iau-kuai.js — one yokai level, shared by all 14 yokai. ?name=<folder id> picks which one.
-   壞妖：arrive → talk (3 questions) → review → shop (2 件) → battle (2 rounds) → capture
+/* iau-kuai.js — 妖怪關卡，所有妖怪共用；網址的 ?name=<資料夾名> 決定是哪一隻。
+   壞妖：arrive → talk（3 題）→ review → shop（2 件）→ battle（2 回合）→ capture
    好妖：arrive（阿嬤的痕跡）→ talk（1 題）→ 阿嬤的話 → capture
    中立：talk（1 題）→ capture
    好妖、中立答錯可以再選一次，第二次還錯就回地圖頁（這一趟作廢） */
 (async function () {
-  /* 右下「地圖頁」 = give up this trip. Captured yokai, coins, cards and diary stay. */
+  /* 右下「地圖頁」= 放棄這一趟；收服的妖怪、銅錢、圖卡和日記都還在 */
   async function leaveLevel(askFirst = true) {
     if (askFirst && !preview && !S.coinTaken && S.result !== '失敗') {
       const ok = await ask(el('div', {}, el('h2', {}, '要回地圖頁嗎？'),
@@ -27,7 +27,7 @@
   const N = Y.name;
   const simple = Y.faction === 'good' || Y.faction === 'neutral'; // 好妖、中立：只有 1 題，沒有好感／怒氣、沒有執念力場
 
-  /* trip from the map; opening this address directly = preview mode */
+  /* 這一趟的資料來自地圖頁；直接打開這個網址 = 預覽模式（不存檔，遺物和擲筊可以用網址參數指定） */
   let trip = getTrip();
   const preview = !trip || trip.id !== id;
   if (preview) {
@@ -36,8 +36,8 @@
   const rollEffect = settings.jiaobei.find(roll => roll.result === trip.jiaobei)?.id;
   const startAnger = settings.jiaobei.find(roll => roll.id === 'startAnger')?.anger || 0; // 反反：一開始的怒氣
 
-  /* level state: saved after every committed step, so a reload returns to the same step.
-     An answer counts once its option is clicked; reloading can't undo it. Only 回地圖 throws the trip away. */
+  /* 關卡進度：每一步做完就存，重新整理會回到同一步。
+     選項一按下去就算數，重新整理也不能反悔；只有「回地圖頁」會把這一趟作廢。 */
   const fresh = () => ({
     id, favor: 0, anger: rollEffect === 'startAnger' && !simple ? startAnger : 0, q: 0, answered: false, answers: [], wrong: [],
     order: (Y.dialogue || []).map(q => shuffle((q.options || []).map((_, i) => i))),
@@ -54,8 +54,8 @@
   })();
   const save = () => { if (!preview) tripStore.setItem(KEY_LEVEL, JSON.stringify(S)); };
 
-  /* background: each question has its own (bg-q1/2/3.webp), battle uses bg-battle.webp.
-     Which file the other screens use is set in data/settings.json → backgrounds */
+  /* 背景：每一題各有一張（bg-q1／2／3.webp），決戰用 bg-battle.webp。
+     其他畫面用哪一張寫在 data/settings.json 的 backgrounds */
   let bgNow = null;
   function setBg(file, label) {
     const box = $('bg');
@@ -77,7 +77,7 @@
   const setTalkBg = () => setBg(`bg-q${S.q + 1}.webp`, `第 ${S.q + 1} 段對話背景`);
   const equipmentLabel = item => !blank(item.name) ? `${item.name}插圖` : '裝備插圖';
 
-  /* shop list: own 本命 + 有效 + settings.shop.uselessCount (2) useless items taken at random from other yokai */
+  /* 商店的貨架：自己的本命裝備、有效裝備，加上從其他妖怪隨機拿的 settings.shop.uselessCount 件沒用的裝備 */
   async function buildShop() {
     const own = [{ ...Y.battle.itemMain, kind: 'key', image: pic('item-main.webp') }, { ...Y.battle.itemGood, kind: 'useful', image: pic('item-good.webp') }];
     const others = (await Promise.all(list.filter(y => y.id !== id).map(async y => {
@@ -90,7 +90,7 @@
     return shuffle(own.concat(pool));
   }
 
-  /* screens */
+  /* 畫面切換 */
   let screenNow = null;
   const ORDER = ['arrive', 'talk', 'review', 'shop', 'battle', 'capture'];
   const furthest = () => S.result === '收服' ? 'capture' : S.bag ? 'battle' : S.points !== null ? 'shop' : 'talk';
@@ -114,7 +114,7 @@
   const go = s => { if (hash() === s) show(); else location.hash = s; };
   window.addEventListener('hashchange', show);
 
-  /* Bottom bar: trip scores, divination faces, and relic. */
+  /* 下方列：好感／怒氣條、擲筊結果、遺物 */
   const relic = () => settings.relics.find(r => r.id === trip.relic);
   const questionCount = (Y.dialogue || []).length;
   const optionTypes = Object.values(settings.optionTypes);
@@ -424,7 +424,7 @@
     save();
   }
 
-  /* review */
+  /* 故事複習 */
   /* 故事複習：日記、半透明白色遮罩和字一起出現 → 按鈕 */
   async function drawReview() {
     calcPoints();
@@ -484,7 +484,7 @@
     go('battle');
   }
 
-  /* battle */
+  /* 執念力場（決戰） */
   const bagItem = b => S.shopItems[b.item];
   /* 命數條下的小字：為什麼是這個命數（看對話時的表現，settings.json battle.hpNote，不寫數字） */
   const hpNote = () => { const at = B.hpNoteAt || {}, n = B.hpNote || {}; return S.hp >= at.high ? n.high : S.hp >= at.mid ? n.mid : n.low; };
@@ -628,7 +628,7 @@
     save(); drawBattle();
   }
 
-  /* capture */
+  /* 收服 */
   async function drawCapture() {
     if (S.result !== '收服') return go('battle');
     let unlocked = [];

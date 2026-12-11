@@ -1,15 +1,15 @@
-/* Data check: run locally before pushing — node .github/check.cjs
-   Format problems → exit code 1. Unfilled fields and missing images → reported only. */
+/* 資料檢查：推上去之前在自己電腦跑 node .github/check.cjs
+   有格式問題 → 結束代碼 1；還沒填的欄位和缺圖只列出來，不算錯。 */
 const fs = require('fs');
 const path = require('path');
 const Rules = require('../js/rules.js');
 
-/* ---------- format rules for one yokai json (only this check uses them) ---------- */
+/* ---------- 一隻妖怪 json 的格式規則（只有資料檢查用） ---------- */
 const { norm, blank, KEYS, FACTION_ZH, TYPE_ZH } = Rules;
 const FACTIONS = ['good', 'neutral', 'bad'];
 const OPTION_TYPES = ['understand', 'amuse', 'offend', 'break-general', 'break-special', 'correct', 'wrong'];
 const ABC = ['A', 'B', 'C', 'D', 'E', 'F'];
-/* each faction's image files in img/ (fixed names) */
+/* 每個陣營一定要有的圖（img/ 裡的固定檔名） */
 const IMAGES_BY = {
   good: ['full.webp', 'q.webp', 'bg-q1.webp'],
   neutral: ['full.webp', 'q.webp', 'bg-q1.webp'],
@@ -24,7 +24,7 @@ const hasText = v => typeof v === 'string' && v.trim() !== '';
 /* 還沒填：空的或 null（內容由試算表收集，json 裡沒填的就留空） */
 const isBlank = v => v !== undefined && blank(v);
 
-/* how many fields are still unfilled（「場景」、選項的「妖怪反應」、圖卡的「文化脈絡／補充說明」可以空著，不算） */
+/* 還沒填的欄位有幾個（「場景」、選項的「妖怪反應」、圖卡的「文化脈絡／補充說明」可以空著，不算） */
 function countUnfilled(v, key = '', inOption = false) {
   if (v === null || typeof v === 'string') return isBlank(v) && !(key === '場景' || key === '文化脈絡' || key === '補充說明' || (inOption && key === '妖怪反應')) ? 1 : 0;
   if (Array.isArray(v)) return v.reduce((n, x) => n + countUnfilled(x, key), 0);
@@ -41,7 +41,7 @@ const FIELDS = {
 const CARD_FIELDS = ['MBTI', '傳說', '文化脈絡', '補充說明', '出處']; // 「文化脈絡」「補充說明」兩欄都要有，內容可以空著（空的就不顯示）
 const BATTLE_FIELDS = ['兩句話', '本命裝備', '有效裝備', '用錯裝備時'];
 
-/* Check one yokai. listFaction = data/list.json 寫的陣營（中文）。Returns { errors, unfilled } */
+/* 檢查一隻妖怪。listFaction = data/list.json 寫的陣營（中文）。回傳 { errors 格式問題, unfilled 還沒填的數量 } */
 function checkYokai(raw, listFaction) {
   const errors = [];
   const err = s => errors.push(s);
@@ -152,7 +152,7 @@ for (const y of list.filter(y => folders.includes(y.id))) {
     res = checkYokai(r.data, y.faction);
     res.errors.forEach(e => probs.push(`${y.id}.json：${e}`));
   }
-  /* images: the game only reads .webp (static) with these exact names; PNG/JPG must be converted first */
+  /* 圖片：遊戲只讀固定檔名的 .webp；PNG、JPG 要先轉成 webp */
   const imgDir = path.join(ROOT, 'iau-kuai', y.id, 'img');
   const IMAGES = IMAGES_BY[FACTION_ZH[y.faction]] || IMAGES_BY.bad;
   const have = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).filter(f => !f.startsWith('.')) : [];

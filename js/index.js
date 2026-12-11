@@ -1,4 +1,4 @@
-/* index.js — opening (grandma's room) and ending (#ending) */
+/* index.js — 開場（阿嬤的房間）和結局（#ending） */
 (async function () {
   topBar({ map: () => { location.href = 'map.html'; }, skip: skipAnimations }); // 右下「地圖頁」：重新進來的人不用再看一次開場；SKIP：跳過這一段動畫
   let shared;
@@ -50,7 +50,7 @@
       await say(o.mapFalls);
     } }
   ].filter(Boolean);
-  /* 開場的阿嬤照片：先在畫面中間放大浮出來，停一下，再飄到日記旁邊放著（share-img/grandma-photo.webp 沒放之前是空框） */
+  /* 開場的阿嬤照片：先在畫面中間放大浮出來，停一下，再飄到日記旁邊放著（沒有 share-img/grandma-photo.webp 時是空框） */
   let openingPhoto = null;
   async function floatPhoto() {
     openingPhoto = grandmaPhoto();

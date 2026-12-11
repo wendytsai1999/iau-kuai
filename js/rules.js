@@ -1,8 +1,8 @@
-/* rules.js — reads a yokai json (Chinese keys and values) into the shape the game uses.
-   Shared by the game and the data check (.github/check.cjs, which has the format rules). */
+/* rules.js — 把妖怪 json（中文欄位名和值）轉成遊戲程式用的格式。
+   遊戲和資料檢查（.github/check.cjs，格式規則寫在那裡）共用。 */
 (function (root) {
-  /* Yokai json keys are Chinese. The game code uses the English names on the right.
-     To rename a Chinese key, change it here only. */
+  /* 妖怪 json 的欄位名是中文，遊戲程式用右邊的英文名。
+     要改中文欄位名，只改這裡。 */
   const KEYS = {
     '名字': 'name', '地點': 'place', '陣營': 'faction', '傳說': 'legend',
     '阿嬤的痕跡': 'trace', '專屬規則': 'rules', '規則段落': 'ruleText', '對話': 'dialogue', '場景': 'scene', '妖怪說': 'says', '選項': 'options',
@@ -19,7 +19,7 @@
     if (v && typeof v === 'object') { const o = {}; for (const k of Object.keys(v)) o[KEYS[k] || k] = convert(v[k]); return o; }
     return v;
   }
-  /* Chinese json → the shape the game uses */
+  /* 中文 json → 遊戲用的格式 */
   function norm(raw) {
     if (!raw || typeof raw !== 'object') return raw;
     const d = convert(raw);
@@ -31,7 +31,7 @@
   /* 還沒填 = 沒有這欄、null 或空白 */
   const blank = v => v === undefined || v === null || (typeof v === 'string' && v.trim() === '');
 
-  /* Parse JSON; on failure return a Chinese message with the line number */
+  /* 讀 JSON；格式錯了就回傳中文說明和第幾行 */
   function parseJSON(text) {
     try { return { data: JSON.parse(text) }; }
     catch (e) {

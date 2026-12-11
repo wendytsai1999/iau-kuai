@@ -1,4 +1,4 @@
-/* share.css — colors, fonts and buttons shared by every page. To change the whole color scheme, edit :root. */
+/* share.css — 每一頁共用的顏色、字體和按鈕。要換整體配色，改 :root。 */
 
 :root {
   --ink: #050506;
@@ -7,12 +7,12 @@
   --edge: #665541;
   --ruby: #462832;
   --ruby-edge: #94606a;
-  --paper: #efebe4;          /* cream */
+  --paper: #efebe4;          /* 米白 */
   --paper2: #d9d2c5;
-  --gold: #c3ab84;          /* antique gold */
+  --gold: #c3ab84;          /* 古金 */
   --gold2: #8a7656;
-  --red: #a63a2a;          /* vermilion */
-  --accent: var(--gold);   /* main accent color (antique gold) */
+  --red: #a63a2a;          /* 朱紅 */
+  --accent: var(--gold);   /* 主要強調色（古金） */
   --red2: #c8503c;
   --grey: #8b857c;
   --todo: #f2c94c;
@@ -29,7 +29,7 @@ body {
   font-family: var(--serif); font-weight: 600; line-height: 1.85; letter-spacing: .045em;
   min-height: 100vh; min-height: 100dvh;
 }
-/* halftone dots, matching the art */
+/* 網點底紋，配合插畫風格 */
 body::before {
   content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: .035;
   background-image: radial-gradient(rgba(239,235,228,.9) .6px, transparent .7px);
@@ -50,7 +50,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 @keyframes line-in { from { opacity: 0; transform: translateY(.5rem); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .appear { animation: none; } }
 
-/* top bar */
+/* 上方工具列 */
 .topbar {
   position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between;
   gap: 1rem; padding: .65rem max(4vw, calc((100vw - 1140px) / 2)); background: #08070be8; backdrop-filter: blur(12px);
@@ -61,7 +61,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 /* 銅錢：share-img/coin-front.webp（正面）／coin-back.webp（反面），兩張都已去背 */
 .coin { display: inline-block; width: 1.2em; height: 1.2em; background: url("../share-img/coin-front.webp") center / contain no-repeat; }
 
-/* buttons */
+/* 按鈕 */
 .btn {
   font: inherit; font-family: var(--serif); letter-spacing: .2em; cursor: pointer;
   color: var(--paper); background: #100e13; border: 1px solid var(--edge); padding: .65em 1.65em;
@@ -74,11 +74,11 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .btn:disabled { opacity: .35; cursor: not-allowed; }
 .btn.small { padding: .35em 1em; font-size: .85rem; letter-spacing: .1em; }
 
-/* bands: black and cream alternate */
+/* 區塊：黑底和米白底交替 */
 .band { padding: 14vh 0; }
 .inner { width: var(--w); margin: 0 auto; }
 
-/* Empty placeholder for missing text. */
+/* 還沒填的文字：顯示一個空框 */
 .todo {
   display: inline-block; min-width: 3.5em; min-height: 1em; margin: .1em 0;
   background: rgba(242,201,76,.14); border: 1px dashed var(--todo); color: var(--todo);
@@ -86,7 +86,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 }
 .todo::first-line { letter-spacing: .3em; }
 
-/* images and missing-image grey box */
+/* 圖片；沒有圖時顯示灰框 */
 .pic { position: relative; }
 .pic img { width: 100%; height: 100%; object-fit: contain; }
 .pic.missing {
@@ -97,7 +97,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 
 .missing-label { padding: .3rem; color: var(--paper2); font-size: .75rem; text-align: center; }
 
-/* popup */
+/* 彈窗 */
 .mask {
   position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 5vw;
   background: rgba(8,7,6,.75); opacity: 0; transition: opacity .25s;
@@ -142,7 +142,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
 /* 日記本只有兩種樣子：不翻 = diary-upright.webp、翻動 = diary-flip.gif。
    翻動時同一個日記框把 webp 藏起來、改播 gif（flipDiary() 設 --flip-now）；不會多出另一個矩形。
    gif（diary-flip 354×263、diary-torn 353×281，比例由 flipDiary 設 --flip-ratio）不停重播；上面留了翹起來那頁的空間：跟框同寬、底部對齊，翹起的頁可以超出框的上緣。
-   還沒放 gif 時，同一個日記矩形上暫時寫「翻動中」。 */
+   沒有 gif 時，同一個日記矩形上寫「翻動中」。 */
 .diary-sheet.flipping, .diary-box.flipping { background: #e6d8bb; }
 .has-diary-flip-img .diary-sheet.flipping, .has-diary-flip-img .diary-box.flipping { background: none; border: 0; box-shadow: none; }
 .has-diary-flip-img .flipping::before {
@@ -208,7 +208,7 @@ html:not(.has-diary-flip-img) .flipping::after {
 .rules-hint { margin: 0 0 1rem; color: var(--gold); font-family: var(--serif); font-size: 1.5rem; letter-spacing: .12em; text-shadow: 0 2px 8px #000; }
 .rules-page h2 { font-size: 1.22rem; letter-spacing: .06em; }
 
-/* error */
+/* 錯誤訊息 */
 .error-box { margin: 1rem auto; width: var(--w); padding: 1rem 1.2rem; border: 1px solid var(--red2); background: rgba(166,58,42,.15); }
 .error-box b { color: var(--red2); }
 
@@ -221,7 +221,7 @@ html:not(.has-diary-flip-img) .flipping::after {
   .btn { padding: .7em 1.3em; }
 }
 
-/* yokai card */
+/* 妖怪圖卡 */
 .card { perspective: 1200px; width: min(300px, 80vw); aspect-ratio: 5/8; cursor: pointer; margin: 0 auto; outline: none; }
 .card-body { position: relative; width: 100%; height: 100%; transition: transform .7s; transform-style: preserve-3d; }
 .card.flipped .card-body { transform: rotateY(180deg); }
@@ -267,14 +267,14 @@ html:not(.has-diary-flip-img) .flipping::after {
 html.fast .appear { animation-duration: .2s; }
 html.fast :is(.gauge-track i, .battle-meter-track i, .bottombar, .battle-meter, .card-body, .mask, .bg, #stage, .talk-layout) { transition-duration: .2s !important; }
 
-/* diary popup */
+/* 日記彈窗 */
 .popup:has(.diary-pop) { max-width: min(1100px, 94vw); text-align: left; }
 .diary-pop h2 { text-align: center; color: var(--gold); }
 .diary-pop h3 { margin: 1.4rem 0 .4rem; font-size: 1rem; color: var(--gold2); letter-spacing: .3em; }
 .popup .todo, .diary-mask .todo { color: #7a5c00; background: #f6e7b3; border-color: #b08a10; }
 .popup .todo small, .diary-mask .todo small { color: #6b5414; }
 
-/* top bar tools: 日記 / 圖卡 */
+/* 工具列按鈕：日記、卡冊、銅錢、音效、清除紀錄 */
 .topbar .tools { display: flex; border: 1px solid #665541a0; border-radius: .35rem; background: #100d14; }
 .tool {
   display: inline-flex; align-items: center; justify-content: center; gap: .38rem;
@@ -305,7 +305,7 @@ button.tool:hover { background: #29212a; color: var(--paper); }
 .corner-switch[aria-checked="true"] { border-color: var(--gold); background: #2a2119; }
 .sound[aria-checked="true"] { background: #2a2119; }
 
-/* card collection popup */
+/* 卡冊彈窗 */
 .popup:has(.cards-pop) { max-width: 760px; }
 .cards-pop h2 { color: var(--gold); }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .6rem; margin-top: 1rem; }
@@ -325,7 +325,7 @@ button.tool:hover { background: #29212a; color: var(--paper); }
 .relic-pic .missing-label, .goods-pic .missing-label, .slot-pic .missing-label { font-size: .62rem; padding: .2em; }
 
 
-/* friendly message when a popup has nothing unlocked yet */
+/* 彈窗裡還沒有解鎖內容時的提示 */
 .empty-note { padding: .9em 1.1em; border: 1px dashed var(--gold2); color: var(--paper2); background: #c3ab8410; }
 /* 日記左右對開（結局和日記彈窗共用）：左邊阿嬤、右邊妖怪們；窄螢幕上下排 */
 .diary-spread { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start; margin-top: 1.4rem; }

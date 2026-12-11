@@ -1,5 +1,5 @@
-/* map.js — yokai map → pick a relic → jiaobei → diary rules → go to iau-kuai.html?name=<id>
-   Steps switch with #relic #jiaobei #rules so the browser back button works. */
+/* map.js — 地圖選妖 → 挑遺物 → 擲筊 → 看規則日記 → 進 iau-kuai.html?name=<id>
+   每一步用網址的 #relic #jiaobei #rules 切換，瀏覽器的上一頁按鈕也能用。 */
 (async function () {
   topBar();
   $('step-pick').classList.add('unroll-wait'); // 資料讀好、卷軸動畫開始前先藏著，免得地圖先整張閃出來
@@ -10,18 +10,18 @@
   const progress = getProgress();
   if (progress.captured.length >= settings.endAfter) $('end-btn').classList.remove('hidden');
 
-  /* Preload the data for each destination and its diary rules.
+  /* 先把每隻妖怪的資料和規則讀好。
      loadPlayableYokai 一定會給資料（沒填的借同陣營示範的），所以地圖上每個點都點得動。 */
   let yokai;
   try { yokai = await Promise.all(list.map(async y => ({ ...y, data: await loadPlayableYokai(y.id) }))); }
   catch (e) { return failMap(e); }
   const caught = y => progress.captured.includes(y.id);
 
-  /* Use the illustrated map when available. 銅錢用 share-img/coin-front.webp / coin-back.webp。 */
+  /* 有 share-img/map.webp 就用手繪地圖當底。銅錢用 share-img/coin-front.webp / coin-back.webp。 */
   const probe = (src, ok, bad) => { const i = new Image(); i.onload = ok; if (bad) i.onerror = bad; i.src = src; };
   probe('share-img/map.webp', () => { $('step-pick').style.backgroundImage = 'url("share-img/map.webp")'; $('step-pick').classList.add('has-bg'); });
 
-  /* map: same projection as share-img/map.svg */
+  /* 經緯度換成地圖座標，跟 share-img/map.svg 用同一種投影 */
   const k = Math.cos(23.7 * Math.PI / 180);
   const project = ll => { const [lat, lng] = String(ll).split(',').map(Number); return [(lng - 119.3) * 100 * k, (25.4 - lat) * 100]; };
   try { $('map-box').innerHTML = await (await fetch('share-img/map.svg')).text(); } catch (e) {}
@@ -37,7 +37,7 @@
       role: collected ? 'img' : 'button', 'aria-label': `${y.name}（${collected ? '已收服' : y.place}）`
     });
     g.append(s('circle', { r: 8, class: 'glow' }), s('image', { href: 'share-img/coin-front.webp', x: -6.5, y: -6.5, width: 13, height: 13, class: 'coin-c' }));
-    /* just a dot; the name shows on hover */
+    /* 地圖上只有一個點，名字滑過去才出現 */
     const t = s('text', { y: -10.5, 'text-anchor': 'middle', class: 'name' }); t.textContent = y.name + (collected ? '（已收服）' : ''); g.append(t);
     if (!collected) {
       g.setAttribute('tabindex', '0');
@@ -59,11 +59,10 @@
     location.hash = 'relic';
   }
 
-  /* steps */
+  /* 步驟切換 */
   function showStep() {
     trip = getTrip();
-    /* no escaping: a trip that already entered the level goes straight back to it,
-       and once the coins are thrown the result can't be re-rolled */
+    /* 不能反悔：已經進過關卡的這一趟直接回到關卡；擲過筊就不能重擲 */
     if (trip && trip.started) { location.replace(`iau-kuai.html?name=${trip.id}`); return; }
     let want = (['relic', 'jiaobei', 'rules'].includes(hash()) && trip) ? hash() : 'pick';
     if (trip && trip.jiaobei && want !== 'rules' && want !== 'jiaobei') {
@@ -155,7 +154,7 @@
     const y = yokai.find(x => x.id === trip.id);
     const d = y?.data || {};
     const book = rulesSpread(settings.generalRules, `${y?.name || ''}的規則`, d.faction === 'bad' ? d.rules || [] : d.ruleText); // 好妖、中立：右頁是一段話
-    /* Reveal the rules on the open book once the page-turning loop finishes. */
+    /* 翻頁動畫播完，規則才出現在攤開的日記上 */
     const go = $('go');
     go.classList.add('pending'); go.disabled = true;
     book.classList.add('appear', 'rules-waiting');

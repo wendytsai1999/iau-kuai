@@ -1,0 +1,12 @@
+{
+  "name": "iau-kuai",
+  "private": true,
+  "description": "尋妖，嬤？的工具：資料檢查、試算表轉 json",
+  "scripts": {
+    "check": "node .github/check.cjs",
+    "sheet": "node .github/sheet2json.cjs"
+  },
+  "devDependencies": {
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  }
+}

@@ -1,6 +1,6 @@
-/* share.js — helpers used by every page: load data, save progress, popups, top bar, cards, diary. */
+/* share.js — 每一頁都會用到的共用功能：讀資料、存進度、彈窗、工具列、圖卡、日記。 */
 
-/* ---------- load data ---------- */
+/* ---------- 讀資料 ---------- */
 async function loadJSON(path) {
   const res = await fetch(path, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`找不到檔案：${path}`);
@@ -17,7 +17,7 @@ const sampleOf = id => SAMPLES[factionOf[id]] || SAMPLES.good;
 const yokaiImage = (id, file) => `${yokaiDir(id)}img/${file}`;
 const sampleData = {};
 
-/* 還沒填 = 不見、空的或 null。例外：「場景」、選項的「妖怪反應」和圖卡的「文化脈絡」本來就可以空著，空的就是空的；
+/* 還沒填 = 不見、空的或 null，就借範例妖怪的。例外：「場景」、選項的「妖怪反應」、圖卡的「文化脈絡」「補充說明」可以空著，空的就是空的；
    「違反第幾條」跟著自己的題目走，不借 */
 function fillFromSample(value, sample, key = '', inOption = false) {
   if (key === 'ruleNo') return value;
@@ -25,7 +25,7 @@ function fillFromSample(value, sample, key = '', inOption = false) {
   if (optional ? value === undefined : blank(value)) return sample ?? value;
   if (Array.isArray(value)) return value.map((item, index) => fillFromSample(item, sample?.[index]));
   if (value && typeof value === 'object' && sample && typeof sample === 'object') {
-    // An unfinished answer borrows its reaction and scoring type together.
+    // 還沒寫回答的選項，連同妖怪反應和類型整個借，免得配錯
     const isOption = 'text' in value || 'text' in sample;
     if (isOption && blank(value.text) && typeof sample.text === 'string') return sample;
     return Object.fromEntries([...new Set([...Object.keys(sample), ...Object.keys(value)])]
@@ -60,9 +60,9 @@ async function loadShared() {
   return { settings, grandma, list };
 }
 
-/* ---------- 日記等共用圖（之後放進 share-img/ 就會自動換上）----------
+/* ---------- 日記等共用圖（放進 share-img/ 就會自動用上）----------
    規則：靜態圖 → .webp；動畫 → .gif。
-   沒放圖之前，畫面用 CSS 畫的矩形代替。放了之後會設 CSS 變數 --名字-img 和 <html> 的 class has-名字-img。
+   沒有圖時，畫面用 CSS 畫的矩形代替；有圖時會設 CSS 變數 --名字-img 和 <html> 的 class has-名字-img。
      share-img/diary-upright.webp   日記本（攤開的書）  → 開場、規則日記、故事複習（--diary-img）
      share-img/diary-flip.gif       日記本翻頁（動畫）  → flipDiary()，播 DIARY_FLIP_MS 毫秒（地圖的規則日記）
      share-img/diary-torn.gif       破爛日記翻頁（動畫）→ flipDiary(box, 'diary-torn')：開場「你往前翻，發現有 14 頁有問題」
@@ -97,7 +97,7 @@ let skipping = false;
 const pendingWaits = new Set();
 const pace = ms => skipping ? 0 : isFast() ? ms / 4 : ms; // 普通速度＝程式裡寫的時間
 document.documentElement.classList.toggle('fast', isFast());
-/* 動畫和動畫之間的停頓：程式裡寫的時間 × GAP（想再快就調小，1 = 原本的長度）。
+/* 動畫和動畫之間的停頓：程式裡寫的時間 × GAP（想再快就調小，1 = 程式裡寫的長度）。
    打字機和翻頁 GIF 不受 GAP 影響，用 wait()。 */
 const GAP = 0.65;
 const wait = ms => new Promise(r => {
@@ -117,23 +117,23 @@ const endSkip = () => { skipping = false; };
 const sleep = ms => wait(ms * GAP);
 const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/* Play a page-turning GIF on a diary box (.diary-sheet or .rules-book).
+/* 在日記框（.diary-sheet 或 .rules-book）上播翻頁 GIF。
    which = 'diary-flip'（一般翻頁）或 'diary-torn'（破爛的日記）；沒那張就用 diary-flip。
-   GIF 不停重播，不換回靜態日記；播完第一輪（DIARY_FLIP_MS）才 resolve，讓下一步按鈕在那之後出現。
-   Without any GIF, the box shows a plain 「翻動中」 rectangle. */
+   GIF 不停重播，不換回靜態日記；等 DIARY_FLIP_MS 後才結束，讓下一步按鈕在那之後出現。
+   兩張 GIF 都沒有時，框裡是寫著「翻動中」的矩形。 */
 async function flipDiary(box, which = 'diary-flip') {
   let src = await sharePicFound[which];
   if (!src && which !== 'diary-flip') { which = 'diary-flip'; src = await sharePicFound[which]; }
   if (src) {
-    box.style.setProperty('--flip-now', `url("${src}?t=${Date.now()}")`); // ?t= restarts the GIF from frame 1
+    box.style.setProperty('--flip-now', `url("${src}?t=${Date.now()}")`); // 加 ?t= 讓 GIF 從第一格開始播
     const [w, h] = sharePicSize[which]; box.style.setProperty('--flip-ratio', `${w} / ${h}`);
   }
   box.classList.add('flipping');
   await wait(reducedMotion() ? 300 : DIARY_FLIP_MS);
 }
 
-/* Typewriter: types text into target, one character at a time. Resolves when done.
-   A new call on the same target stops the old one. Empty text is shown as the empty box at once. */
+/* 打字機：把文字一個字一個字打進 target，打完才結束。
+   同一個 target 又開始打新的字時，舊的那段會停掉。空的文字直接顯示「還沒填」的框。 */
 const typingRuns = new WeakMap();
 async function typeText(target, value, field, speed = 45) {
   const run = {}; typingRuns.set(target, run);
@@ -149,7 +149,7 @@ async function typeText(target, value, field, speed = 45) {
   }
 }
 
-/* ---------- progress (saved in the player's own browser) ---------- */
+/* ---------- 進度（存在玩家自己的瀏覽器） ---------- */
 const KEY_PROGRESS = 'iaukuai-progress', KEY_TRIP = 'iaukuai-trip', KEY_LEVEL = 'iaukuai-level';
 function getProgress() {
   try {
@@ -158,15 +158,15 @@ function getProgress() {
   } catch { return { captured: [] }; }
 }
 const saveProgress = p => localStorage.setItem(KEY_PROGRESS, JSON.stringify(p));
-/* The current trip (relic, 擲筊, answers) lives in sessionStorage: a refresh keeps it, closing the tab drops it.
-   Captured yokai, coins, cards and diary live in localStorage and stay. */
+/* 這一趟（遺物、擲筊、答題）存在 sessionStorage：重新整理還在，關掉分頁就清空。
+   收服的妖怪、銅錢、圖卡和日記存在 localStorage，關掉瀏覽器也還在。 */
 const tripStore = sessionStorage;
 function resetAll() { localStorage.removeItem(KEY_PROGRESS); [KEY_TRIP, KEY_LEVEL].forEach(k => tripStore.removeItem(k)); }
 function getTrip() { try { return JSON.parse(tripStore.getItem(KEY_TRIP)); } catch (e) { return null; } }
 const saveTrip = t => tripStore.setItem(KEY_TRIP, JSON.stringify(t));
 const clearTrip = () => tripStore.removeItem(KEY_TRIP);
 
-/* ---------- DOM helper ---------- */
+/* ---------- 建立畫面元素 ---------- */
 function el(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -216,7 +216,7 @@ function diaryArt(d) {
 }
 
 /* 阿嬤的照片：夾在最後那封信的最上面（收回全部銅錢才有）。
-   share-img/grandma-photo.webp 還沒畫好之前，先是一個空的相框。 */
+   沒有 share-img/grandma-photo.webp 時是一個空的相框。 */
 const GRANDMA_PHOTO = 'share-img/grandma-photo.webp';
 function grandmaPhoto() {
   const f = el('figure', { class: 'grandma-photo', role: 'img', 'aria-label': '阿嬤的照片' });
@@ -297,7 +297,7 @@ function popup(content, { button = '知道了' } = {}) {
   });
 }
 
-/* Yes/no popup. Resolves true when the player picks yes. */
+/* 是／否彈窗：玩家選「是」回傳 true */
 function ask(content, { yes = '確定', no = '取消' } = {}) {
   return new Promise(done => {
     const close = v => { mask.classList.remove('show'); setTimeout(() => mask.remove(), 250); done(v); };
@@ -350,7 +350,7 @@ function cornerButtons(map, skip) {
   return box;
 }
 
-/* Shared game controls. map = 右下「地圖頁」按鈕按下去要做的事（關卡裡會先問；開場直接去地圖） */
+/* 上方工具列和右下角按鈕。map = 右下「地圖頁」按鈕按下去要做的事（關卡裡會先問；開場直接去地圖） */
 function topBar({ inLevel = false, onLeave = null, map = null, skip = null } = {}) {
   const p = getProgress();
   let shared = null;
@@ -369,11 +369,11 @@ function topBar({ inLevel = false, onLeave = null, map = null, skip = null } = {
   new ResizeObserver(() => document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`)).observe(bar);
 }
 
-/* Sound files live in share-sound/. Any file that isn't there is simply skipped.
+/* 音效檔放在 share-sound/，沒有的檔案就不播。
    背景音樂（循環播放）：bgm-home.mp3 = 開場到地圖（主畫面音樂_2）、bgm-yokai.mp3 = 進關卡遇妖（遇妖音樂_1）、
    bgm-battle.mp3 = 壞妖的執念力場，含結算、商店、戰鬥（遇妖音樂_3）。
-   click.mp3 = buttons, jiaobei.mp3 = 擲筊, wrong.mp3 = broke a rule, capture.mp3 = captured.
-   The 音效 switch turns all of them on/off and is remembered. */
+   click.mp3 = 按按鈕、jiaobei.mp3 = 擲筊、wrong.mp3 = 違反規則、capture.mp3 = 收服。
+   「音效」開關一次開關全部，記在瀏覽器裡。 */
 const SOUND_DIR = 'share-sound/';
 const soundOn = () => localStorage.getItem('iaukuai-sound') === '1';
 const BGM_FILES = { home: 'bgm-home', yokai: 'bgm-yokai', battle: 'bgm-battle' };
@@ -408,7 +408,7 @@ function soundButton() {
   return b;
 }
 
-/* Card collection popup: 14 slots; captured ones open the full card */
+/* 卡冊彈窗：每隻妖怪一格，收服的才點得開完整圖卡 */
 async function openCards(shared) {
   const p = getProgress();
   const grid = el('div', { class: 'card-grid' });
@@ -424,7 +424,7 @@ async function openCards(shared) {
     grid), { button: '關閉' });
 }
 
-/* Yokai card (capture screen + card page). Click to flip.
+/* 妖怪圖卡（收服畫面、卡冊共用），點一下翻面。
    背面每一段太長（超過 MORE_AT 個字）就先只露出幾行，下面一顆「閱讀更多」，按了在背面展開（不會翻面） */
 const MORE_AT = 90;
 function drawCard(d, id) {
@@ -478,7 +478,7 @@ function diarySpread(grandma, coins, pages, { emptyRight = '', plainNote = false
   return el('div', { class: 'diary-spread' }, left, right);
 }
 
-/* Diary popup: show only stories and pages the player can read. */
+/* 日記彈窗：只放玩家已經解鎖的阿嬤故事和妖怪頁 */
 async function openDiary({ grandma, list }) {
   const coins = getProgress().captured.length, pages = await capturedPages(list);
   const body = el('div', { class: 'diary-pop' }, el('h2', {}, '阿嬤的日記'));

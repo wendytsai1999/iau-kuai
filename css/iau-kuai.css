@@ -1,4 +1,4 @@
-/* iau-kuai.css — yokai level: arrive, talk, review, shop, battle, capture */
+/* iau-kuai.css — 妖怪關卡：抵達、對話、故事複習、商店、決戰、收服 */
 .bg {
   position: fixed; inset: 0; z-index: 0; background: var(--ink) center/cover no-repeat;
 }
@@ -33,7 +33,7 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
 .arrive { text-align: center; padding-top: clamp(2rem, 10vh, 7rem); }
 .trace { display: flex; gap: 2rem; align-items: center; justify-content: center; max-width: 760px; margin: 3rem auto; text-align: left; flex-wrap: wrap; }
 .trace-pic { width: 280px; aspect-ratio: 4/3; }
-/* trace 先用矩形，裡面寫「阿嬤的痕跡」 */
+/* 阿嬤的痕跡：沒有 trace.webp 時是寫著「阿嬤的痕跡」的矩形 */
 .trace-box {
   display: grid; place-items: center; background: #e6d8bbe6; border: 1px solid #8a7454;
   box-shadow: 0 .8rem 1.8rem #000a; color: #3b2a20; font-family: var(--serif); font-size: 1.15rem; letter-spacing: .25em;
@@ -278,9 +278,9 @@ body.dimmed .bg, body.dimmed-talk .bg, body.dimmed-talk #stage { filter: brightn
 /* 挑裝備：說明要挑幾件 */
 .shop-hint { color: var(--paper2); margin: .2rem 0 1rem; }
 
-/* 立繪：一個視窗內只看到半身，往下滑才看到全身（電腦版）。
-   立繪放大到約兩個視窗高、不再黏在畫面上；比左欄寬的部分（透明的地方）往兩邊超出去，壓在對話區下面。
-   對話區改成靠上，不會被長長的立繪推到下面。手機版維持原本的大小。 */
+/* 立繪（電腦版）：一個視窗內只看到半身，往下滑才看到全身。
+   立繪約兩個視窗高、跟著頁面捲動；比左欄寬的部分（透明的地方）往兩邊超出去，壓在對話區下面。
+   對話區靠上對齊，不會被長長的立繪推到下面。手機版的立繪是一般大小。 */
 @media (min-width: 761px) {
   .talk-layout { align-items: start; }
   .stand { position: relative; top: 0; display: flex; justify-content: center; z-index: 0; }
