@@ -205,7 +205,15 @@ const pageOf = {}, pageNo = n => n ? el('span', { class: 'page-no' }, `第 ${n} 
    壞妖整頁被撕掉，整頁都是找回的 */
 const yokaiPage = (d, heading) => diaryPage(pageNo(pageOf[d.id]), heading,
   d.faction !== 'bad' && d.ruleText ? el('div', { class: 'page-old' }, el('p', {}, diaryText(d.ruleText))) : null,
-  el('div', { class: 'page-new' }, el('p', {}, diaryText(d.grandmaStory, 'grandmaStory'))));
+  el('div', { class: 'page-new' }, el('p', {}, diaryText(d.grandmaStory, 'grandmaStory')), diaryArt(d)));
+/* 日記插畫（客製化，不是每隻都有）：img/diary.webp 讀得到才夾進故事下面；讀不到什麼都不放，也不借範例妖怪的圖 */
+function diaryArt(d) {
+  const fig = el('figure', { class: 'diary-art hidden' });
+  const art = new Image(); art.alt = `${d.name || ''}的插畫`;
+  art.addEventListener('load', () => { fig.append(art); fig.classList.remove('hidden'); });
+  art.src = yokaiImage(d.id, 'diary.webp');
+  return fig;
+}
 
 /* 阿嬤的照片：夾在最後那封信的最上面（收回全部銅錢才有）。
    share-img/grandma-photo.webp 還沒畫好之前，先是一個空的相框。 */

@@ -180,6 +180,10 @@ html:not(.has-diary-flip-img) .flipping::after {
 }
 .diary-page .page-new { background: #ffffff59; }
 .diary-page .page-old + .page-new { margin-top: .7em; }
+/* 日記插畫（img/diary.webp）：像阿嬤夾進日記的一張畫，白紙邊、微微歪、角落貼紙膠帶 */
+.diary-page .diary-art { position: relative; width: min(60%, 320px); margin: 1.1em auto .4em; padding: .45em; background: #fbf6ea; transform: rotate(-2.5deg); box-shadow: 0 .4rem .9rem #0005; }
+.diary-page .diary-art img { display: block; width: 100%; height: auto; }
+.diary-page .diary-art::before { content: ''; position: absolute; top: -.55em; left: 50%; width: 4.2em; height: 1.1em; transform: translateX(-50%) rotate(3deg); background: #e9dcb8c4; box-shadow: 0 1px 2px #0002; }
 .popup:has(> .diary-page) { background: transparent; box-shadow: none; border: 0; padding: .4rem; }
 .popup > .diary-page { margin: 0; }
 

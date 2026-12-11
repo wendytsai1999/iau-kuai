@@ -255,9 +255,12 @@
     await updateBar();
   });
 
-  /* arrive：先出現阿嬤的痕跡（矩形）→ 文字框 → 往前走。打字機只用在對話 */
+  /* arrive：先出現阿嬤的痕跡（img/trace.webp；沒有這張就是寫著「阿嬤的痕跡」的框）→ 文字框 → 往前走。打字機只用在對話 */
   async function drawArrive() {
     const box = el('div', { class: 'trace-pic trace-box pending', role: 'img', 'aria-label': '阿嬤留下的痕跡' }, el('span', {}, '阿嬤的痕跡'));
+    const tracePic = new Image(); tracePic.alt = ''; // 不借範例妖怪的圖：每隻的痕跡都不一樣
+    tracePic.addEventListener('load', () => { box.classList.add('has-pic'); box.replaceChildren(tracePic); });
+    tracePic.src = pic('trace.webp');
     const panel = el('div', { class: 'trace-text pending' }, el('h1', {}, '阿嬤留下的痕跡'), el('p', {}, text(Y.trace, 'trace')));
     const btn = el('button', { class: 'btn primary pending', onclick: () => { playIntro = true; go('talk'); } }, '往前走');
     const screen = el('div', { class: 'inner arrive' }, el('div', { class: 'trace' }, box, panel), btn);

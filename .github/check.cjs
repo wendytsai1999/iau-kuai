@@ -15,6 +15,9 @@ const IMAGES_BY = {
   neutral: ['full.webp', 'q.webp', 'bg-q1.webp'],
   bad: ['full.webp', 'q.webp', 'bg-q1.webp', 'bg-q2.webp', 'bg-q3.webp', 'bg-battle.webp', 'item-main.webp', 'item-good.webp']
 };
+/* 可以有、沒有也行的圖：trace.webp = 抵達畫面「阿嬤的痕跡」的圖（沒有就顯示寫著「阿嬤的痕跡」的框；中立沒有抵達畫面）；
+   diary.webp = 日記頁裡的插畫（客製化，沒有就不顯示） */
+const OPTIONAL_BY = { good: ['trace.webp', 'diary.webp'], neutral: ['diary.webp'], bad: ['trace.webp', 'diary.webp'] };
 const ZH = Object.fromEntries(Object.entries(KEYS).map(([z, e]) => [e, z]));
 const zhOf = (o, v) => (Object.entries(o).find(([, e]) => e === v) || [v])[0];
 const hasText = v => typeof v === 'string' && v.trim() !== '';
@@ -154,7 +157,7 @@ for (const y of list.filter(y => folders.includes(y.id))) {
   const IMAGES = IMAGES_BY[FACTION_ZH[y.faction]] || IMAGES_BY.bad;
   const have = fs.existsSync(imgDir) ? fs.readdirSync(imgDir).filter(f => !f.startsWith('.')) : [];
   for (const f of have) {
-    if (IMAGES.includes(f)) {
+    if (IMAGES.includes(f) || (OPTIONAL_BY[FACTION_ZH[y.faction]] || []).includes(f)) {
       const kb = Math.round(fs.statSync(path.join(imgDir, f)).size / 1024);
       if (kb > 500) warns.push(`- ⚠️ ${y.name}：${f} 有 ${kb} KB，超過 500 KB`);
     } else probs.push(`img/ 裡的 ${f} 用不到（${y.faction}只需要 ${IMAGES.join('、')}）`);

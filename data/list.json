@@ -2,7 +2,7 @@
   "yokai": [
     { "page": 1,   "id": "lintoujie",         "name": "林投姐",     "faction": "好妖", "place": "台南",            "latlng": "23.03, 120.15", "show": true },
     { "page": 2,   "id": "chenshouniang",     "name": "陳守娘",     "faction": "壞妖", "place": "台南",            "latlng": "22.95, 120.24", "show": true },
-    { "page": 3,   "id": "maoyao",            "name": "貓妖",       "faction": "好妖", "place": "宜蘭",            "latlng": "24.83, 121.82", "show": true },
+    { "page": 3,   "id": "maoyao",            "name": "貓將軍/貓妖", "faction": "好妖", "place": "宜蘭",            "latlng": "24.83, 121.82", "show": true },
     { "page": 4,   "id": "jiaoren",           "name": "鮫人",       "faction": "好妖", "place": "澎湖",            "latlng": "23.57, 119.58", "show": true },
     { "page": 5,   "id": "shelangjun",        "name": "蛇郎君",     "faction": "好妖", "place": "大、小鬼湖",      "latlng": "22.88, 120.85", "show": true },
     { "page": 6,   "id": "liyujing",          "name": "鯉魚精",     "faction": "好妖", "place": "苗栗",            "latlng": "24.33, 120.77", "show": true },

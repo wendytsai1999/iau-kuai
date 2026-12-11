@@ -38,6 +38,9 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
   display: grid; place-items: center; background: #e6d8bbe6; border: 1px solid #8a7454;
   box-shadow: 0 .8rem 1.8rem #000a; color: #3b2a20; font-family: var(--serif); font-size: 1.15rem; letter-spacing: .25em;
 }
+/* 有 trace.webp：拿掉框，圖照原本比例放大一點 */
+.trace-box.has-pic { width: 320px; aspect-ratio: 1; background: none; border: 0; box-shadow: none; }
+.trace-box.has-pic img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 .8rem 1.4rem #000a); }
 .trace-text { flex: 1; min-width: 240px; background: #100d14ec; border: 1px solid var(--edge); border-left: 3px solid var(--ruby-edge); padding: 1rem 1.4rem; }
 .trace-text h1 { color: var(--gold); font-size: 1rem; }
 
