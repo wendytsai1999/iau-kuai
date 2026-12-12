@@ -56,7 +56,7 @@
 
 /* 地圖的規則日記：外框與遮罩樣式在 share.css .rules-book；這裡只調大小。
    日記盡量放大：寬度用到畫面的 96%，可以比畫面高（最多約 1.3 個畫面高），整頁往下捲著看；
-   「出發」在日記下面 */
+   「出發」接在左頁通則的文字下面（見下面 #go） */
 #step-rules { --rules-h: calc((100dvh - 52px) * 1.3); }
 #step-rules .inner { width: 96vw; }
 #rules-page .rules-book {
@@ -76,14 +76,10 @@
   padding: calc(var(--bw) * .085) calc(var(--bw) * .085) calc(var(--bw) * .13);
 }
 #rules-page .rules-waiting > .rules-page { visibility: hidden; }
-/* 「出發」放在日記本裡（map.js drawRules）：平常在日記正下方；
-   日記夠大（寬 56rem 以上，下緣留白放得下按鈕）就壓在左頁（通則）下面的留白上，在左頁的寬度裡置中 */
-#rules-page .rules-book { margin-bottom: 4.6rem; }
-#rules-page #go { position: absolute; left: 0; right: 0; top: calc(100% + 1rem); width: fit-content; margin: 0 auto; z-index: 2; }
+/* 「出發」（map.js drawRules 擺放）：攤開的日記接在左頁通則的文字下面、在左頁置中；
+   手機兩頁變成上下兩張紙條，放在整本日記下面 */
+#rules-page #go { display: block; margin: 1.2em auto 0; }
 #rules-page #go.pending { visibility: hidden; } /* 翻頁時日記裡的東西都會顯示，按鈕要等翻完 */
-@container (min-width: 56rem) {
-  .has-diary-img #rules-page #go { top: auto; bottom: 4%; left: 12%; right: 53%; }
-}
 #rules-page .rules-page {
   min-height: 0;
   overflow: auto;

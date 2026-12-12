@@ -193,6 +193,7 @@
   });
   $('jiaobei-next').addEventListener('click', () => { location.hash = 'rules'; });
 
+  const narrow = matchMedia('(max-width: 640px)'); // 跟 css/share.css 手機版規則日記同一個寬度
   function drawRules() {
     const y = yokai.find(x => x.id === trip.id);
     const d = y?.data || {};
@@ -202,7 +203,9 @@
     go.classList.add('pending'); go.disabled = true;
     book.classList.add('appear', 'rules-waiting');
     $('rules-page').replaceChildren(book);
-    book.append(go); // 「出發」放進日記本裡，日記夠大就壓在下緣（css/map.css）
+    /* 「出發」接在左頁通則的文字下面；手機兩頁上下疊，改放在整本日記下面 */
+    const placeGo = () => { if (narrow.matches) book.after(go); else book.querySelector('.rules-page').append(go); };
+    placeGo(); narrow.onchange = placeGo;
     (async () => {
       await flipDiary(book);
       if (!book.isConnected) return;
