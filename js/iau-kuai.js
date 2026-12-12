@@ -284,28 +284,28 @@
      還有 img/trace-back.webp 的話，痕跡可以點一下翻到背面（跟圖卡一樣） */
   async function drawArrive() {
     const box = el('div', { class: 'trace-pic trace-box pending', role: 'img', 'aria-label': '阿嬤留下的痕跡' }, el('span', {}, '阿嬤的痕跡'));
-    const tracePic = new Image(); tracePic.alt = ''; // 不借範例妖怪的圖：每隻的痕跡都不一樣
-    tracePic.addEventListener('load', () => {
-      box.classList.add('has-pic'); box.replaceChildren(tracePic);
-      const backPic = new Image(); backPic.alt = '';
-      backPic.addEventListener('load', () => {
-        tracePic.classList.add('front'); backPic.classList.add('back');
-        box.tabIndex = 0; box.setAttribute('role', 'button');
-        box.setAttribute('aria-label', '阿嬤留下的痕跡，點一下翻面');
-        box.classList.add('flippable');
-        box.replaceChildren(el('div', { class: 'trace-flip-body' }, tracePic, backPic), el('p', { class: 'flip-hint' }, '點一下翻面'));
-        const flip = () => box.classList.toggle('flipped');
-        box.addEventListener('click', flip);
-        box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
-      });
-      backPic.src = pic('trace-back.webp');
+    /* 正面、背面一起讀（不借範例妖怪的圖：每隻的痕跡都不一樣）；讀完才把痕跡放上去，框不會先閃一下才換成圖。
+       讀太久（4 秒）就先出現框，圖讀好再換上 */
+    const loadPic = src => new Promise(done => { const i = new Image(); i.alt = ''; i.onload = () => done(i); i.onerror = () => done(null); i.src = src; });
+    const pics = Promise.all([loadPic(pic('trace.webp')), loadPic(pic('trace-back.webp'))]);
+    pics.then(([tracePic, backPic]) => {
+      if (!tracePic) return;                          // 沒有痕跡圖：留著寫「阿嬤的痕跡」的框
+      box.classList.add('has-pic');
+      if (!backPic) return box.replaceChildren(tracePic);
+      tracePic.classList.add('front'); backPic.classList.add('back');
+      box.tabIndex = 0; box.setAttribute('role', 'button');
+      box.setAttribute('aria-label', '阿嬤留下的痕跡，點一下翻面');
+      box.classList.add('flippable');
+      box.replaceChildren(el('div', { class: 'trace-flip-body' }, tracePic, backPic), el('p', { class: 'flip-hint' }, '點一下翻面'));
+      const flip = () => box.classList.toggle('flipped');
+      box.addEventListener('click', flip);
+      box.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
     });
-    tracePic.src = pic('trace.webp');
     const panel = el('div', { class: 'trace-text pending' }, el('h1', {}, '阿嬤留下的痕跡'), el('p', {}, text(Y.trace, 'trace')));
     const btn = el('button', { class: 'btn primary pending', onclick: () => { playIntro = true; go('talk'); } }, '往前走');
     const screen = el('div', { class: 'inner arrive' }, el('div', { class: 'trace' }, box, panel), btn);
     $('screen-arrive').replaceChildren(screen);
-    await sleep(400);
+    await Promise.race([Promise.all([pics, sleep(400)]), sleep(4000)]);
     await reveal([box], 1000);
     if (angerShown < 0) {                            // 反反：抵達時反感條才漲到起始反感，漲完馬上出現按鈕
       await reveal([panel], 1000);
