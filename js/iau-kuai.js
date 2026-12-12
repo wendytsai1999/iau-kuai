@@ -4,13 +4,10 @@
    中立：talk（1 題）→ capture
    好妖、中立答錯可以再選一次，第二次還錯就回地圖頁（這一趟作廢） */
 (async function () {
-  /* 右下「地圖頁」= 放棄這一趟；收服的妖怪、銅錢、圖卡和日記都還在 */
+  /* 右下「地圖頁」= 放棄這一趟；收服的妖怪、銅錢、圖卡和日記都還在。
+     不管玩到哪一步都先跳彈窗問；已經收服或失敗時，彈窗不提「進度作廢」 */
   async function leaveLevel(askFirst = true) {
-    if (askFirst && !preview && !S.coinTaken && S.result !== '失敗') {
-      const ok = await ask(el('div', {}, el('h2', {}, '要回地圖頁嗎？'),
-        el('p', {}, '這一趟的進度都會作廢')), { yes: '回地圖頁', no: '留下來' });
-      if (!ok) return;
-    }
+    if (askFirst && !(await askLeave(!preview && !S.coinTaken && S.result !== '失敗'))) return;
     if (!preview) { tripStore.removeItem(KEY_LEVEL); clearTrip(); }
     location.href = 'map.html';
   }

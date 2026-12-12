@@ -1,12 +1,14 @@
+/* 結局（#ending）時開場整個不顯示，從第一個畫面就是（index.html <head> 加上 .at-ending） */
+.at-ending #opening { display: none; }
 /* 開場：全畫面的阿嬤房間和旁白 */
-body:has(#opening:not(.hidden)) .topbar {
+html:not(.at-ending) body:has(#opening:not(.hidden)) .topbar {
   position: fixed;
   inset: 0 0 auto;
   background: linear-gradient(#080808e8, #08080835);
   border-bottom: 0;
   backdrop-filter: none;
 }
-body:has(#opening:not(.hidden)) .topbar .logo { visibility: hidden; }
+html:not(.at-ending) body:has(#opening:not(.hidden)) .topbar .logo { visibility: hidden; }
 
 #opening {
   position: relative;

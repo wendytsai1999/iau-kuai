@@ -147,6 +147,9 @@ function resetAll() { localStorage.removeItem(KEY_PROGRESS); [KEY_TRIP, KEY_LEVE
 function getTrip() { try { return JSON.parse(tripStore.getItem(KEY_TRIP)); } catch (e) { return null; } }
 const saveTrip = t => tripStore.setItem(KEY_TRIP, JSON.stringify(t));
 const clearTrip = () => tripStore.removeItem(KEY_TRIP);
+/* 右下「地圖頁」先跳的彈窗；lose = 這一趟的進度會不會作廢（會的話多一句提醒） */
+const askLeave = (lose = true) => ask(el('div', {}, el('h2', {}, '要回地圖頁嗎？'),
+  lose ? el('p', {}, '這一趟的進度都會作廢') : null), { yes: '回地圖頁', no: '留下來' });
 
 /* ---------- 建立畫面元素 ---------- */
 function el(tag, attrs = {}, ...kids) {
@@ -188,14 +191,25 @@ const lastYokaiPage = () => Math.max(0, ...Object.values(pageOf)) || 14; // 阿�
    壞妖整頁被撕掉，整頁都是找回的 */
 const yokaiPage = (d, heading) => diaryPage(pageNo(pageOf[d.id]), heading,
   d.faction !== 'bad' && d.ruleText ? el('div', { class: 'page-old' }, el('p', {}, diaryText(d.ruleText))) : null,
-  el('div', { class: 'page-new' }, el('p', {}, diaryText(d.grandmaStory, 'grandmaStory')), diaryArt(d)));
-/* 日記插畫（客製化，不是每隻都有）：img/diary.webp 讀得到才夾進故事下面；讀不到什麼都不放，也不借範例妖怪的圖 */
+  el('div', { class: 'page-new' }, diaryArt(d), el('p', {}, diaryText(d.grandmaStory, 'grandmaStory'))));
+/* 日記插畫（客製化，不是每隻都有）：夾在找回的故事上面。
+   依序找 img/diary.webp、diary-2.webp、diary-3.webp，讀得到一張才找下一張，多張並排；
+   一張都沒有就什麼都不放，也不借範例妖怪的圖 */
+const DIARY_ART = ['diary.webp', 'diary-2.webp', 'diary-3.webp'];
 function diaryArt(d) {
-  const fig = el('figure', { class: 'diary-art hidden' });
-  const art = new Image(); art.alt = `${d.name || ''}的插畫`;
-  art.addEventListener('load', () => { fig.append(art); fig.classList.remove('hidden'); });
-  art.src = yokaiImage(d.id, 'diary.webp');
-  return fig;
+  const box = el('div', { class: 'diary-arts hidden' });
+  const next = i => {
+    if (i >= DIARY_ART.length) return;
+    const art = new Image(); art.alt = `${d.name || ''}的插畫`;
+    art.addEventListener('load', () => {
+      box.append(el('figure', { class: 'diary-art' }, art));
+      box.classList.remove('hidden');
+      next(i + 1);
+    });
+    art.src = yokaiImage(d.id, DIARY_ART[i]);
+  };
+  next(0);
+  return box;
 }
 
 /* 阿嬤的照片：夾在最後那封信的最上面（收回全部銅錢才有）。
@@ -314,7 +328,7 @@ function setSwitch(b, on) {
   b.querySelector('.switch-state').textContent = on ? 'ON' : 'OFF';
 }
 
-/* 右下角：「加快」滑動開關＋「地圖頁」按鈕（map: 按下去要做的事；null = 不放這顆，例如地圖頁本身）。
+/* 右下角：「加快」滑動開關＋「地圖頁」按鈕（map: 按下去要做的事；null = 不放這顆。id="return-map"，地圖頁在選妖怪那步把它藏起來）。
    skip = 給了就多一顆 SKIP（一開始藏著，id="skip"；地圖頁的遺物、擲筊用來跳過這一頁） */
 function cornerButtons(map, skip) {
   const fast = el('button', { class: 'btn small corner-switch', role: 'switch' },
@@ -328,12 +342,12 @@ function cornerButtons(map, skip) {
   });
   const skipBtn = skip ? el('button', { class: 'btn small skip hidden', id: 'skip', onclick: skip }, 'SKIP') : null;
   const box = el('div', { class: 'corner', id: 'corner' }, fast, skipBtn,
-    map ? el('button', { class: 'btn small return-map', onclick: map }, '地圖頁', el('span', { 'aria-hidden': 'true' }, '›')) : null);
+    map ? el('button', { class: 'btn small return-map', id: 'return-map', onclick: map }, '地圖頁', el('span', { 'aria-hidden': 'true' }, '›')) : null);
   document.body.append(box);
   return box;
 }
 
-/* 上方工具列和右下角按鈕。map = 右下「地圖頁」按鈕按下去要做的事（關卡裡會先問；開場直接去地圖） */
+/* 上方工具列和右下角按鈕。map = 右下「地圖頁」按鈕按下去要做的事（關卡、遺物、擲筊、規則會先問；開場直接去地圖） */
 function topBar({ inLevel = false, onLeave = null, map = null, skip = null } = {}) {
   const p = getProgress();
   let shared = null;

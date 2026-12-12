@@ -95,13 +95,16 @@
     }
   }
   advance.addEventListener('click', () => { beat += 1; playBeat(); });
-  playBeat();
+  /* 開場第一次顯示時才開始播（直接進結局時不在背後播） */
+  let openingStarted = false;
+  const startOpening = () => { if (!openingStarted) { openingStarted = true; playBeat(); } };
 
+  /* 結局：內容（日記頁）都準備好才整個顯示，不會先出現空的再跳出字 */
   async function showEnding() {
     const on = hash() === 'ending';
+    document.documentElement.classList.toggle('at-ending', on);
     $('opening').classList.toggle('hidden', on);
-    $('ending').classList.toggle('hidden', !on);
-    if (!on) return;
+    if (!on) { $('ending').classList.add('hidden'); startOpening(); return; }
     const coins = getProgress().captured.length;
     $('ending-map').textContent = coins >= shared.list.length ? '回到地圖' : '回到地圖繼續尋妖'; // 還沒尋完就提醒還能繼續
     const pages = await capturedPages(shared.list);
@@ -110,6 +113,7 @@
     const spread = diarySpread(grandma, coins, pages, { emptyRight: '還沒有收服任何妖怪。' });
     $('ending-body').replaceChildren(el('p', {}, `你收回了 ${coins} 枚銅錢。`), spread);
     $('ending-last').replaceChildren(text(grandma.ending.last));
+    $('ending').classList.remove('hidden');
     window.scrollTo(0, 0);
     watchPhoto(spread.querySelector('.grandma-photo'));
   }

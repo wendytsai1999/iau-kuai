@@ -1,7 +1,7 @@
 /* map.js — 地圖選妖 → 挑遺物 → 擲筊 → 看規則日記 → 進 iau-kuai.html?name=<id>
    每一步用網址的 #relic #jiaobei #rules 切換，瀏覽器的上一頁按鈕也能用。 */
 (async function () {
-  topBar({ skip: () => skipStep() }); // 右下 SKIP：遺物頁＝不帶遺物、擲筊頁＝不擲筊（沒有運氣效果），直接到下一步
+  topBar({ map: () => leaveTrip(), skip: () => skipStep() }); // 右下 SKIP：遺物頁＝不帶遺物、擲筊頁＝不擲筊（沒有運氣效果），直接到下一步
   $('step-pick').classList.add('unroll-wait'); // 資料讀好、卷軸動畫開始前先藏著，免得地圖先整張閃出來
   const failMap = e => { $('step-pick').classList.remove('unroll-wait'); return showError(e); };
   let shared;
@@ -66,6 +66,14 @@
     location.hash = 'relic';
   }
 
+  /* 遺物、擲筊、規則頁按右下「地圖頁」：先跳彈窗，確定就把這一趟作廢、回到選妖怪 */
+  async function leaveTrip() {
+    if (!(await askLeave())) return;
+    clearTrip(); tripStore.removeItem(KEY_LEVEL);
+    history.replaceState(null, '', location.pathname + location.search);
+    showStep();
+  }
+
   /* 擲筊頁按 SKIP：這一趟記成「沒擲」（關卡裡找不到這個結果，就沒有擲筊效果、左下也不擺銅錢） */
   const NO_THROW = '沒擲';
   function skipStep() {
@@ -83,6 +91,7 @@
     if (trip && trip.jiaobei && want !== 'rules' && want !== 'jiaobei') forced = 'jiaobei';
     if ((forced || want) === 'jiaobei' && trip.jiaobei === NO_THROW) forced = 'rules'; // 沒擲的那頁不用再看
     if (forced) { want = forced; history.replaceState(null, '', `#${forced}`); }
+    $('return-map').classList.toggle('hidden', want === 'pick'); // 地圖頁本身不用這顆
     $('skip').classList.toggle('hidden', !(want === 'relic' || (want === 'jiaobei' && !trip.jiaobei)));
     document.querySelectorAll('.step').forEach(e => e.classList.toggle('hidden', e.id !== `step-${want}`));
     $('step-pick').classList.remove('unroll-wait');

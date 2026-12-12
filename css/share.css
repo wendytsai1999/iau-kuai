@@ -186,9 +186,13 @@ html:not(.has-diary-flip-img) .flipping::after {
 }
 .diary-page .page-new { background: #ffffff59; }
 .diary-page .page-old + .page-new { margin-top: .7em; }
-/* 日記插畫（img/diary.webp）：像阿嬤夾進日記的一張畫，白紙邊、微微歪、角落貼紙膠帶 */
-.diary-page .diary-art { position: relative; width: min(60%, 320px); margin: 1.1em auto .4em; padding: .45em; background: #fbf6ea; transform: rotate(-2.5deg); box-shadow: 0 .4rem .9rem #0005; }
+/* 日記插畫（img/diary.webp、diary-2.webp…）：像阿嬤夾進日記的畫，白紙邊、微微歪、上面貼紙膠帶；
+   放在找回的故事上面，一張置中，多張並排、各自歪一點 */
+.diary-page .diary-arts { display: flex; justify-content: center; align-items: flex-start; gap: 1.4em; margin: .8em 0 1.3em; }
+.diary-page .diary-art { position: relative; flex: 0 1 min(60%, 320px); min-width: 0; margin: 0; padding: .45em; background: #fbf6ea; transform: rotate(-2.5deg); box-shadow: 0 .4rem .9rem #0005; }
 .diary-page .diary-art img { display: block; width: 100%; height: auto; }
+.diary-page .diary-art:nth-child(2) { transform: rotate(2.5deg); margin-top: .8em; }
+.diary-page .diary-art:nth-child(3) { transform: rotate(-1deg); }
 .diary-page .diary-art::before { content: ''; position: absolute; top: -.55em; left: 50%; width: 4.2em; height: 1.1em; transform: translateX(-50%) rotate(3deg); background: #e9dcb8c4; box-shadow: 0 1px 2px #0002; }
 .popup:has(> .diary-page) { background: transparent; box-shadow: none; border: 0; padding: .4rem; }
 .popup > .diary-page { margin: 0; }
@@ -207,10 +211,10 @@ html:not(.has-diary-flip-img) .flipping::after {
 @media (prefers-reduced-motion: reduce) { .rules-page li.broken, .rules-page ol.broken { animation: none; } }
 
 .popup:has(.rules-book) {
-  max-width: min(62rem, 96vw); background: transparent; box-shadow: none; border: 0; padding: .4rem;
+  max-width: min(76rem, 96vw); max-height: 94vh; background: transparent; box-shadow: none; border: 0; padding: .4rem;
 }
-/* 關卡裡跳出的規則日記：盡量寬（規則多也少捲動），但整本要放得進彈窗的高度（86vh 扣掉上方標題） */
-.popup .rules-book { margin: 0 auto; width: min(100%, 60rem, calc((86vh - 6rem) * var(--diary-ratio, 1.5))); }
+/* 關卡裡跳出的規則日記：盡量寬（規則多也少捲動），但整本要放得進彈窗的高度（90vh 扣掉上方標題） */
+.popup .rules-book { margin: 0 auto; width: min(100%, 74rem, calc((90vh - 5rem) * var(--diary-ratio, 1.5))); }
 /* 違反規則／收音機的標題：寫在日記本和遮罩外面，日記上方 */
 .rules-hint { margin: 0 0 1rem; color: var(--gold); font-family: var(--serif); font-size: 1.5rem; letter-spacing: .12em; text-shadow: 0 2px 8px #000; }
 .rules-page h2 { font-size: 1.22rem; letter-spacing: .06em; }

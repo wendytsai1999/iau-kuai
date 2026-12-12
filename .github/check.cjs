@@ -16,9 +16,10 @@ const IMAGES_BY = {
   bad: ['full.webp', 'q.webp', 'bg-q1.webp', 'bg-q2.webp', 'bg-q3.webp', 'bg-battle.webp', 'item-main.webp', 'item-good.webp']
 };
 /* 可以有、沒有也行的圖：trace.webp = 抵達畫面「阿嬤的痕跡」的圖（沒有就顯示寫著「阿嬤的痕跡」的框；中立沒有抵達畫面）；
-   trace-back.webp = 阿嬤痕跡的背面（有這張，痕跡可以點一下翻面）；diary.webp = 日記頁裡的插畫（客製化，沒有就不顯示）。
+   trace-back.webp = 阿嬤痕跡的背面（有這張，痕跡可以點一下翻面）；diary.webp、diary-2.webp、diary-3.webp = 日記頁裡故事上面的插畫（客製化，沒有就不顯示，多張並排）。
    json 的「立繪」指定的圖（例如 full-1 → full-1.webp）也算用得到，而且一定要有 */
-const OPTIONAL_BY = { good: ['trace.webp', 'trace-back.webp', 'diary.webp'], neutral: ['diary.webp'], bad: ['trace.webp', 'trace-back.webp', 'diary.webp'] };
+const DIARY_ART = ['diary.webp', 'diary-2.webp', 'diary-3.webp'];
+const OPTIONAL_BY = { good: ['trace.webp', 'trace-back.webp', ...DIARY_ART], neutral: DIARY_ART, bad: ['trace.webp', 'trace-back.webp', ...DIARY_ART] };
 /* json 裡所有「立繪」指定的檔名（對話每一題、每個選項、決戰） */
 const standFiles = d => [...(Array.isArray(d.dialogue) ? d.dialogue : []).flatMap(q => [q?.stand, ...(Array.isArray(q?.options) ? q.options : []).map(o => o?.stand)]), d.battle?.stand]
   .filter(v => typeof v === 'string' && v.trim()).map(v => `${v.trim().replace(/\.webp$/, '')}.webp`);
