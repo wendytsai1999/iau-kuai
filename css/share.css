@@ -140,6 +140,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .has-diary-img .diary-box:not(.diary-page) { aspect-ratio: var(--diary-ratio, 1.5); padding: 4.5% 10% 12% 11%; }
 /* 規則日記：框跟日記插圖一樣大，兩頁的遮罩落在書裡（左右從書皮邊開始），書脊留一點空 */
 .has-diary-img .rules-book:not(.diary-page) { aspect-ratio: var(--diary-ratio, 1.5); padding: 4.5% 8.5% 12%; gap: 6%; }
+/* 左頁（通則）往書脊靠一點，不貼著書皮（手機改成上下兩張紙條，不用這個） */
+@media (min-width: 641px) { .has-diary-img .rules-book:not(.diary-page) > .rules-page:first-of-type { margin-left: 6%; } }
 .has-diary-img .rules-book .rules-page { min-height: 0; }
 .diary-mask {
   color: var(--ink); background: #ffffff33; background-image: none;
