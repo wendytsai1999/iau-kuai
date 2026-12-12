@@ -77,12 +77,12 @@
 }
 #rules-page .rules-waiting > .rules-page { visibility: hidden; }
 /* 「出發」放在日記本裡（map.js drawRules）：平常在日記正下方；
-   日記夠大（寬 56rem 以上，下緣留白放得下按鈕）就壓在日記下緣、遮罩下面的留白上 */
+   日記夠大（寬 56rem 以上，下緣留白放得下按鈕）就壓在左頁（通則）下面的留白上，在左頁的寬度裡置中 */
 #rules-page .rules-book { margin-bottom: 4.6rem; }
 #rules-page #go { position: absolute; left: 0; right: 0; top: calc(100% + 1rem); width: fit-content; margin: 0 auto; z-index: 2; }
 #rules-page #go.pending { visibility: hidden; } /* 翻頁時日記裡的東西都會顯示，按鈕要等翻完 */
 @container (min-width: 56rem) {
-  .has-diary-img #rules-page #go { top: auto; bottom: 4%; }
+  .has-diary-img #rules-page #go { top: auto; bottom: 4%; left: 12%; right: 53%; }
 }
 #rules-page .rules-page {
   min-height: 0;
