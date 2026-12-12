@@ -66,13 +66,13 @@
   container-type: inline-size;
   padding: 7cqw 7cqw;
 }
-/* 規則日記跟插圖同比例，文字留出書脊和紙邊。 */
+/* 規則日記比插圖寬（--over，share.css），遮罩往左右超出插圖；上下照插圖留出紙邊。 */
 #rules-page { container-type: inline-size; }
 .has-diary-img #rules-page .rules-book {
-  --bw: min(100cqw, 76rem, calc(var(--rules-h) * var(--diary-ratio, 1.5)));
+  --bw: min(100cqw, 98rem, calc(var(--rules-h) * var(--diary-ratio, 1.5) * var(--over)));
   width: var(--bw);
-  aspect-ratio: var(--diary-ratio, 1.5);
-  padding: calc(var(--bw) * .085) calc(var(--bw) * .075) calc(var(--bw) * .13);
+  aspect-ratio: calc(var(--diary-ratio, 1.5) * var(--over));
+  padding: calc(var(--bw) * .085 / var(--over)) calc(var(--bw) * .02) calc(var(--bw) * .13 / var(--over));
 }
 #rules-page .rules-waiting > .rules-page { visibility: hidden; }
 #rules-page .rules-page {
