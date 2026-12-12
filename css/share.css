@@ -406,9 +406,9 @@ body.photo-dim::after { opacity: .6; }
 .rules-page .rule-text.smudged::after {
   content: ''; position: absolute; inset: -.6em -.4em; pointer-events: none; mix-blend-mode: multiply;
   background:
-    radial-gradient(ellipse 22% 14% at 18% 22%, #3b2a1a55, #3b2a1a22 60%, transparent 72%),
-    radial-gradient(ellipse 16% 22% at 78% 48%, #2a1e1444, #2a1e1418 62%, transparent 74%),
-    radial-gradient(ellipse 30% 10% at 46% 84%, #4a35204a, transparent 70%),
-    radial-gradient(circle at 64% 12%, #5a3f2633 0 6%, transparent 9%);
+    radial-gradient(ellipse 22% 14% at 18% 22%, #3b2a1a88, #3b2a1a3a 60%, transparent 72%),
+    radial-gradient(ellipse 16% 22% at 78% 48%, #2a1e1477, #2a1e142c 62%, transparent 74%),
+    radial-gradient(ellipse 30% 10% at 46% 84%, #4a352080, transparent 70%),
+    radial-gradient(circle at 64% 12%, #5a3f2660 0 6%, transparent 9%);
 }
 .rules-page .rule-text .blot { opacity: .6; filter: blur(.4px); }
