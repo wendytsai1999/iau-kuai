@@ -433,10 +433,10 @@ function drawCard(d, id) {
   const c = d.card || {};
   const q = v => blank(v) ? el('span', { class: 'unknown' }, '？') : text(v);
   const front = el('div', { class: 'face front' },
-    el('div', { class: 'card-head' }, el('span', { class: 'mbti' }, q(c.mbti))),
     img(`${yokaiDir(id)}img/q.webp`, { cls: 'card-pic', alt: d.name, placeholder: '圖卡插圖' }),
     el('h3', { class: 'card-name' }, d.name),
-    el('p', { class: 'card-place' }, d.place), // 圖卡不寫好妖／中立／壞妖
+    /* 地點和 MBTI 寫在同一列（放在上面會被彈窗的叉叉擋住）；圖卡不寫好妖／中立／壞妖 */
+    el('p', { class: 'card-place' }, el('span', {}, d.place), el('span', { class: 'mbti' }, q(c.mbti))),
     el('p', { class: 'flip-hint' }, '點一下翻到背面'));
   const section = (title, v) => {
     const p = el('p', {}, q(v));

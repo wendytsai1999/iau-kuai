@@ -250,18 +250,19 @@ html:not(.has-diary-flip-img) .flipping::after {
 .face.back h3 { text-align: center; color: var(--gold); }
 .face.back h4 { margin: .6rem 0 .1rem; font-family: var(--serif); color: var(--gold); letter-spacing: .2em; font-size: .8rem; }
 .face.back p { margin: 0; }
-.card-head { display: flex; justify-content: space-between; width: 100%; font-family: var(--serif); font-size: .8rem; gap: .4rem; }
-.card-head .todo { color: #7a5c00; background: #f6e7b3; border-color: #b08a10; font-size: .7rem; }
-.card-head .todo small { display: none; }
 .card-pic { flex: 1; min-height: 0; width: 100%; }
 .card-pic.missing { color: #4b453e; }
 .card-name { width: 100%; margin: .3rem 0 0; border-block: 1px solid var(--edge); padding: .1em .25em; color: var(--gold); font-size: 1.3rem; letter-spacing: .25em; }
-.card-place { margin: .2rem 0 0; font-size: .75rem; color: var(--paper2); }
+/* 地點・MBTI 同一列，中間一個小點隔開 */
+.card-place { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 .5em; margin: .2rem 0 0; font-size: .75rem; color: var(--paper2); }
+.card-place .mbti { font-family: var(--serif); letter-spacing: .08em; }
+.card-place .mbti::before { content: '・'; margin-right: .5em; color: var(--grey); }
+.card-place .todo { font-size: .7rem; }
+.card-place .todo small { display: none; }
 .flip-hint { font-size: .65rem; color: var(--grey); margin: .2rem 0 0; }
 .face .todo { color: #7a5c00; background: #f6e7b3; border-color: #b08a10; }
 .face .todo small { color: #8a6f1e; }
 .face .unknown { color: var(--grey); font-family: var(--serif); }
-.card-head { justify-content: flex-end; }
 /* 背面太長：先露出 5 行，「閱讀更多」展開 */
 .face.back p.clamped { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; overflow: hidden; }
 .read-more { align-self: flex-end; margin: .15rem 0 0; padding: .1rem .5rem; font: 600 .75rem var(--serif); color: var(--gold); background: none; border: 1px solid var(--edge); border-radius: .3rem; cursor: pointer; }
