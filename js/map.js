@@ -202,6 +202,7 @@
     go.classList.add('pending'); go.disabled = true;
     book.classList.add('appear', 'rules-waiting');
     $('rules-page').replaceChildren(book);
+    book.append(go); // 「出發」放進日記本裡，日記夠大就壓在下緣（css/map.css）
     (async () => {
       await flipDiary(book);
       if (!book.isConnected) return;

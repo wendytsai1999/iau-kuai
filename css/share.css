@@ -138,21 +138,8 @@ h1, h2, h3, h4 { text-wrap: balance; }
 .has-diary-img .diary-box { background-color: transparent; border: 0; box-shadow: none; }
 /* 讓日記框跟攤開的插圖同比例，字放在左右兩頁上。 */
 .has-diary-img .diary-box:not(.diary-page) { aspect-ratio: var(--diary-ratio, 1.5); padding: 4.5% 10% 12% 11%; }
-/* 規則日記：框比日記插圖寬（--over 倍），插圖照高度置中，兩頁的遮罩往左右超出插圖，字比較放得下。
-   padding 的 % 以框寬計：上下換算回插圖的比例，左右只留一點邊 */
-.rules-book { --over: 1.3; }
-.has-diary-img .rules-book:not(.diary-page) {
-  aspect-ratio: calc(var(--diary-ratio, 1.5) * var(--over)); background-size: auto 100%;
-  padding: calc(4.5% / var(--over)) 2% calc(12% / var(--over));
-  gap: 6%;
-}
-/* 遮罩超出插圖的外側是黑底，字會看不到：外側用紙色、往書脊漸漸變回半透明（手機改成紙條，不用這個） */
-@media (min-width: 641px) {
-  .has-diary-img .rules-book:not(.diary-page) > .rules-page:first-of-type { background: linear-gradient(to right, #e6d8bbf5, #e6d8bbd9 22%, #e6d8bb59 40%, #ffffff33 55%); }
-  .has-diary-img .rules-book:not(.diary-page) > .rules-page:last-of-type { background: linear-gradient(to left, #e6d8bbf5, #e6d8bbd9 22%, #e6d8bb59 40%, #ffffff33 55%); }
-}
-/* 翻頁動畫只蓋插圖那一塊，不跟著框變寬 */
-.has-diary-flip-img .rules-book.flipping::before { left: calc((1 - 1 / var(--over)) * 50%); right: calc((1 - 1 / var(--over)) * 50%); }
+/* 規則日記：框跟日記插圖一樣大，兩頁的遮罩落在書裡（左右從書皮邊開始），書脊留一點空 */
+.has-diary-img .rules-book:not(.diary-page) { aspect-ratio: var(--diary-ratio, 1.5); padding: 4.5% 8.5% 12%; gap: 6%; }
 .has-diary-img .rules-book .rules-page { min-height: 0; }
 .diary-mask {
   color: var(--ink); background: #ffffff33; background-image: none;
@@ -227,8 +214,8 @@ html:not(.has-diary-flip-img) .flipping::after {
 .popup:has(.rules-book) {
   max-width: min(98rem, 96vw); max-height: 98vh; background: transparent; box-shadow: none; border: 0; padding: .4rem;
 }
-/* 關卡裡跳出的規則日記：盡量寬（規則多也少捲動），但整本要放得進彈窗的高度（98vh 扣掉上方標題） */
-.popup .rules-book { margin: 0 auto; width: min(100%, 96rem, calc((98vh - 4rem) * var(--diary-ratio, 1.5) * var(--over))); }
+/* 關卡裡跳出的規則日記：盡量大，可以比畫面高（最多約 1.3 個畫面高），彈窗往下捲著看 */
+.popup .rules-book { margin: 0 auto; width: min(100%, 120rem, calc((98vh - 4rem) * 1.3 * var(--diary-ratio, 1.5))); }
 /* 違反規則／收音機的標題：寫在日記本和遮罩外面，日記上方 */
 .rules-hint { margin: 0 0 1rem; color: var(--gold); font-family: var(--serif); font-size: 1.5rem; letter-spacing: .12em; text-shadow: 0 2px 8px #000; }
 .rules-page h2 { font-size: 1.22rem; letter-spacing: .06em; }

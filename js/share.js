@@ -151,7 +151,7 @@ const clearTrip = () => tripStore.removeItem(KEY_TRIP);
 function replayNote(on) {
   const note = document.getElementById('replay-note');
   if (!on) return note?.remove();
-  if (!note) document.body.append(el('p', { class: 'replay-note', id: 'replay-note' }, '再玩一次・純玩，不會改變紀錄'));
+  if (!note) document.body.append(el('p', { class: 'replay-note', id: 'replay-note' }, '再玩一次（不改變紀錄）'));
 }
 /* 右下「地圖頁」先跳的彈窗；lose = 這一趟的進度會不會作廢（會的話多一句提醒） */
 const askLeave = (lose = true) => ask(el('div', {}, el('h2', {}, '要回地圖頁嗎？'),

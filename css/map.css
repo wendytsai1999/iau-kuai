@@ -55,9 +55,10 @@
 #jiaobei-next { margin-top: 1.2rem; } /* 結果那句到「翻開日記」的距離 */
 
 /* 地圖的規則日記：外框與遮罩樣式在 share.css .rules-book；這裡只調大小。
-   日記也看畫面高度：高度最多是「畫面高 − 工具列 52px − 上下留一點 2rem」，盡量放大；
-   「出發」在日記下面，要往下捲一點才按得到 */
-#step-rules { --rules-h: calc(100dvh - 52px - 2rem); }
+   日記盡量放大：寬度用到畫面的 96%，可以比畫面高（最多約 1.3 個畫面高），整頁往下捲著看；
+   「出發」在日記下面 */
+#step-rules { --rules-h: calc((100dvh - 52px) * 1.3); }
+#step-rules .inner { width: 96vw; }
 #rules-page .rules-book {
   width: min(100%, 76rem, calc(var(--rules-h) * 1.5)); /* 寬一點，規則多也少捲動 */
   margin: 1rem auto;
@@ -66,15 +67,23 @@
   container-type: inline-size;
   padding: 7cqw 7cqw;
 }
-/* 規則日記比插圖寬（--over，share.css），遮罩往左右超出插圖；上下照插圖留出紙邊。 */
+/* 規則日記跟插圖同大小，遮罩落在書裡：上下留出紙邊，左右從書皮邊開始。 */
 #rules-page { container-type: inline-size; }
 .has-diary-img #rules-page .rules-book {
-  --bw: min(100cqw, 98rem, calc(var(--rules-h) * var(--diary-ratio, 1.5) * var(--over)));
+  --bw: min(100cqw, 120rem, calc(var(--rules-h) * var(--diary-ratio, 1.5)));
   width: var(--bw);
-  aspect-ratio: calc(var(--diary-ratio, 1.5) * var(--over));
-  padding: calc(var(--bw) * .085 / var(--over)) calc(var(--bw) * .02) calc(var(--bw) * .13 / var(--over));
+  aspect-ratio: var(--diary-ratio, 1.5);
+  padding: calc(var(--bw) * .085) calc(var(--bw) * .085) calc(var(--bw) * .13);
 }
 #rules-page .rules-waiting > .rules-page { visibility: hidden; }
+/* 「出發」放在日記本裡（map.js drawRules）：平常在日記正下方；
+   日記夠大（寬 56rem 以上，下緣留白放得下按鈕）就壓在日記下緣、遮罩下面的留白上 */
+#rules-page .rules-book { margin-bottom: 4.6rem; }
+#rules-page #go { position: absolute; left: 0; right: 0; top: calc(100% + 1rem); width: fit-content; margin: 0 auto; z-index: 2; }
+#rules-page #go.pending { visibility: hidden; } /* 翻頁時日記裡的東西都會顯示，按鈕要等翻完 */
+@container (min-width: 56rem) {
+  .has-diary-img #rules-page #go { top: auto; bottom: 4%; }
+}
 #rules-page .rules-page {
   min-height: 0;
   overflow: auto;
