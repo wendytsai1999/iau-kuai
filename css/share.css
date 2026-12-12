@@ -146,6 +146,11 @@ h1, h2, h3, h4 { text-wrap: balance; }
   padding: calc(4.5% / var(--over)) 2% calc(12% / var(--over));
   gap: 6%;
 }
+/* 遮罩超出插圖的外側是黑底，字會看不到：外側用紙色、往書脊漸漸變回半透明（手機改成紙條，不用這個） */
+@media (min-width: 641px) {
+  .has-diary-img .rules-book:not(.diary-page) > .rules-page:first-of-type { background: linear-gradient(to right, #e6d8bbf5, #e6d8bbd9 22%, #e6d8bb59 40%, #ffffff33 55%); }
+  .has-diary-img .rules-book:not(.diary-page) > .rules-page:last-of-type { background: linear-gradient(to left, #e6d8bbf5, #e6d8bbd9 22%, #e6d8bb59 40%, #ffffff33 55%); }
+}
 /* 翻頁動畫只蓋插圖那一塊，不跟著框變寬 */
 .has-diary-flip-img .rules-book.flipping::before { left: calc((1 - 1 / var(--over)) * 50%); right: calc((1 - 1 / var(--over)) * 50%); }
 .has-diary-img .rules-book .rules-page { min-height: 0; }
