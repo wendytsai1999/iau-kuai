@@ -128,6 +128,7 @@
     }, { threshold: .9 }).observe(photo);          // 照片差不多整組進到畫面才開始
   }
   async function slidePhoto(photo) {
+    await Promise.all([...photo.querySelectorAll('.grandma-photo')].map(p => p.ready)); // 兩張圖都讀好才複製來飛
     const r = photo.getBoundingClientRect();
     const fly = photo.cloneNode(true);
     fly.classList.remove('waiting'); fly.classList.add('photo-fly'); fly.setAttribute('aria-hidden', 'true');
