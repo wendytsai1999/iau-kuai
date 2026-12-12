@@ -374,7 +374,13 @@ button.tool:hover { background: #29212a; color: var(--paper); }
 .grandma-photo {
   display: block; width: min(9.5rem, 60%); aspect-ratio: 3 / 4; margin: .3rem auto 1.2rem;
   background: #cdbb93 center / cover no-repeat; border: .45rem solid #f3ead8; border-bottom-width: 1.4rem;
-  box-shadow: 0 .5rem 1.1rem #0007; transform: rotate(-3deg);
+  box-shadow: 0 .5rem 1.1rem #0007; transform: rotate(-3deg); position: relative;
+}
+/* 年份：手寫在照片下方白邊的左下角（用電腦裡現有的手寫字型，不另外下載） */
+.grandma-photo .photo-year {
+  position: absolute; left: .1rem; bottom: -1.4rem; height: 1.4rem; line-height: 1.4rem;
+  font-family: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Comic Sans MS', cursive; font-size: .8rem; color: #4a3a28;
+  transform: rotate(-4deg);
 }
 .grandma-photo:not(.has-img) { background-image: repeating-linear-gradient(45deg, #0000 0 .6rem, #0000000d .6rem 1.2rem); outline: 1px dashed #7a6748; outline-offset: -.6rem; }
 .grandma-photo.has-img { filter: sepia(.35); }
