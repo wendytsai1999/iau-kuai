@@ -382,6 +382,12 @@ button.tool:hover { background: #29212a; color: var(--paper); }
   font-family: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Comic Sans MS', cursive; font-size: .8rem; color: #4a3a28;
   transform: rotate(-4deg);
 }
+/* 點了放大：彈窗裡一張大照片（彈窗本身透明，只看得到照片） */
+.grandma-photo:not(.big) { cursor: zoom-in; }
+.popup:has(> .grandma-photo.big) { background: transparent; box-shadow: none; border: 0; overflow: hidden; }
+/* 寬度算好讓整張照片（含白邊）放得進彈窗的高度，不出現捲軸 */
+.grandma-photo.big { width: min(26rem, calc(100% - 2rem), calc((84vh - 9rem) * .75)); margin: .6rem auto; transform: none; border-width: .9rem; border-bottom-width: 2.8rem; }
+.grandma-photo.big .photo-year { bottom: -2.8rem; height: 2.8rem; line-height: 2.8rem; left: .3rem; font-size: 1.5rem; }
 .grandma-photo:not(.has-img) { background-image: repeating-linear-gradient(45deg, #0000 0 .6rem, #0000000d .6rem 1.2rem); outline: 1px dashed #7a6748; outline-offset: -.6rem; }
 .grandma-photo.has-img { filter: sepia(.35); }
 /* 最後那封信：年輕（左）和老年（右）兩張並排，各自往外歪 */

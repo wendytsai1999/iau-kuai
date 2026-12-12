@@ -220,12 +220,18 @@ function diaryArt(d) {
 
 /* 阿嬤的照片：老年（share-img/grandma-old.webp）= 開場從抽屜飄出來那張；
    年輕（share-img/grandma-young.webp）和老年兩張並排夾在最後那封信的最上面（收回全部銅錢才有）。
-   照片下方的白邊寫著年份。沒有圖時是一個空的相框。 */
+   照片下方的白邊寫著年份。點一下（或按 Enter）跳出放大的照片。沒有圖時是一個空的相框。 */
 const GRANDMA_PHOTOS = { old: ['share-img/grandma-old.webp', '阿嬤的照片', '2030'], young: ['share-img/grandma-young.webp', '年輕時的阿嬤', '1978'] };
-function grandmaPhoto(age = 'old') {
+function grandmaPhoto(age = 'old', big = false) {
   const [src, label, year] = GRANDMA_PHOTOS[age];
-  const f = el('figure', { class: 'grandma-photo', role: 'img', 'aria-label': `${label}（${year}）` },
+  const f = el('figure', { class: `grandma-photo${big ? ' big' : ''}`, role: big ? 'img' : 'button', tabindex: big ? null : 0,
+    'aria-label': `${label}（${year}）${big ? '' : '，點一下放大'}` },
     el('span', { class: 'photo-year', 'aria-hidden': 'true' }, year));
+  if (!big) {
+    const zoom = () => popup(grandmaPhoto(age, true), { button: null });
+    f.addEventListener('click', zoom);
+    f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(); } });
+  }
   const img = new Image();
   img.onload = () => { f.style.backgroundImage = `url("${src}")`; f.classList.add('has-img'); };
   img.src = src;
