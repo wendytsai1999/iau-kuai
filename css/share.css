@@ -415,4 +415,4 @@ body.photo-dim::after { opacity: .6; }
     radial-gradient(ellipse 30% 10% at 46% 84%, #4a352080, transparent 70%),
     radial-gradient(circle at 64% 12%, #5a3f2660 0 6%, transparent 9%);
 }
-.rules-page .rule-text .blot { opacity: .6; filter: blur(.4px); }
+.rules-page .rule-text .blot { opacity: .45; filter: blur(.4px); }
