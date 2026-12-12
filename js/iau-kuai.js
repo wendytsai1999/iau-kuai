@@ -5,9 +5,11 @@
    好妖、中立答錯可以再選一次，第二次還錯就回地圖頁（這一趟作廢） */
 (async function () {
   /* 右下「地圖頁」= 放棄這一趟；收服的妖怪、銅錢、圖卡和日記都還在。
-     不管玩到哪一步都先跳彈窗問；已經收服或失敗時，彈窗不提「進度作廢」 */
+     不管玩到哪一步都先跳彈窗問；已經收服或失敗時，彈窗不提「進度作廢」。
+     資料還在讀（S 還沒有）時按也問得出來 */
+  let S = null, preview = false;
   async function leaveLevel(askFirst = true) {
-    if (askFirst && !(await askLeave(!preview && !S.coinTaken && S.result !== '失敗'))) return;
+    if (askFirst && !(await askLeave(!S || !preview && !S.coinTaken && S.result !== '失敗'))) return;
     if (!preview) { tripStore.removeItem(KEY_LEVEL); clearTrip(); }
     location.href = 'map.html';
   }
@@ -26,7 +28,7 @@
 
   /* 這一趟的資料來自地圖頁；直接打開這個網址 = 預覽模式（不存檔，遺物和擲筊可以用網址參數指定） */
   let trip = getTrip();
-  const preview = !trip || trip.id !== id;
+  preview = !trip || trip.id !== id;
   if (preview) {
     trip = { id, relic: param('relic') || null, jiaobei: param('jiaobei') || '正正' };
   }
@@ -43,7 +45,7 @@
     round: 0, playerHp: 0, yokaiHp: B.yokaiHp, used: [], log: [], result: null, coinTaken: false,
     replay: getProgress().captured.includes(id) // 再玩一次：之前就收服過，這趟純玩，紀錄不變
   });
-  let S = (() => {
+  S = (() => {
     try {
       const s = JSON.parse(tripStore.getItem(KEY_LEVEL));
       if (s && s.id === id && s.faction === Y.faction && !preview && !s.coinTaken) return s;
@@ -581,7 +583,7 @@
     let roundP, rageLine, ragePs, hint, bagBox;
     if (S.result) {
       const win = S.result === '收服';
-      const endText = win ? `你的命數比${N}的執念還重，你收服了${N}。` : `${N}的執念還是比你的命數重，你收服不了他。`; // 輸贏 = 最後一回合後命數和執念比大小
+      const endText = win ? `你的命數比${N}的執念還重，你收服了${N}。` : `${N}的執念還是比你的命數重，你收服不了${N}。`; // 輸贏 = 最後一回合後命數和執念比大小
       const endP = el('p', {}, endText), endLine = el('div', { class: 'line' }, endP);
       const after = win ? el('button', { class: 'btn primary', onclick: findPage }, `成功找回${N}日記頁`)
         : el('div', {}, el('p', {}, '回到地圖後可以再挑戰一次。'), el('button', { class: 'btn primary', onclick: () => leaveLevel(false) }, '回地圖頁'));
@@ -603,7 +605,7 @@
       if (log) talk.append(el('div', { class: 'reply' }, el('p', { class: 'used' }, log.used),
         el('div', { class: 'line' }, el('span', { class: 'speaker' }, N), el('p', {}, text(log.reply, log.field))),
         el('button', { class: 'btn primary', onclick: nextRound }, S.round + 1 < B.rounds ? '下一回合' : '看結果')));
-      else if (left.length) talk.append(hint = el('p', { class: 'hint' }, '從背包拿一樣東西回應他：'),
+      else if (left.length) talk.append(hint = el('p', { class: 'hint' }, `從背包拿一樣東西回應${N}：`),
         bagBox = el('section', { class: 'inventory battle-bag', 'aria-label': '背包' },
           el('div', { class: 'inventory-label' }, img('share-img/backpack.webp', { cls: 'backpack-pic', placeholder: '背包插圖' }), el('h3', {}, '背包')),
           el('div', { class: 'bag' }, left.map(({ b, i }) => {

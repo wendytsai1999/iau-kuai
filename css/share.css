@@ -378,8 +378,12 @@ button.tool:hover { background: #29212a; color: var(--paper); }
 }
 .grandma-photo:not(.has-img) { background-image: repeating-linear-gradient(45deg, #0000 0 .6rem, #0000000d .6rem 1.2rem); outline: 1px dashed #7a6748; outline-offset: -.6rem; }
 .grandma-photo.has-img { filter: sepia(.35); }
-.grandma-photo.waiting { visibility: hidden; }
-.photo-fly { position: fixed; margin: 0; box-sizing: border-box; z-index: 61; transform: rotate(-3deg); transform-origin: center; pointer-events: none; }
+/* 最後那封信：年輕（左）和老年（右）兩張並排，各自往外歪 */
+.grandma-photos { display: flex; justify-content: center; gap: 1.2rem; margin: .3rem auto 1.2rem; }
+.grandma-photos .grandma-photo { width: min(8.5rem, 42%); margin: 0; }
+.grandma-photos .grandma-photo + .grandma-photo { transform: rotate(3deg); }
+.grandma-photos.waiting { visibility: hidden; }
+.photo-fly { position: fixed; margin: 0; box-sizing: border-box; z-index: 61; transform-origin: center; pointer-events: none; }
 body::after { content: ""; position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: none; transition: opacity .8s; }
 body.photo-dim::after { opacity: .6; }
 /* 手機：攤開的書太窄，兩頁的規則塞不下。翻頁動畫照舊播書；翻完後兩頁改成上下兩張紙條（跟日記彈窗同一種紙），字不會被切掉 */

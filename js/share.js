@@ -218,20 +218,22 @@ function diaryArt(d) {
   return box;
 }
 
-/* 阿嬤的照片：夾在最後那封信的最上面（收回全部銅錢才有）。
-   沒有 share-img/grandma-photo.webp 時是一個空的相框。 */
-const GRANDMA_PHOTO = 'share-img/grandma-photo.webp';
-function grandmaPhoto() {
-  const f = el('figure', { class: 'grandma-photo', role: 'img', 'aria-label': '阿嬤的照片' });
+/* 阿嬤的照片：老年（share-img/grandma-old.webp）= 開場從抽屜飄出來那張；
+   年輕（share-img/grandma-young.webp）和老年兩張並排夾在最後那封信的最上面（收回全部銅錢才有）。
+   沒有圖時是一個空的相框。 */
+const GRANDMA_PHOTOS = { old: ['share-img/grandma-old.webp', '阿嬤的照片'], young: ['share-img/grandma-young.webp', '年輕時的阿嬤'] };
+function grandmaPhoto(age = 'old') {
+  const [src, label] = GRANDMA_PHOTOS[age];
+  const f = el('figure', { class: 'grandma-photo', role: 'img', 'aria-label': label });
   const img = new Image();
-  img.onload = () => { f.style.backgroundImage = `url("${GRANDMA_PHOTO}")`; f.classList.add('has-img'); };
-  img.src = GRANDMA_PHOTO;
+  img.onload = () => { f.style.backgroundImage = `url("${src}")`; f.classList.add('has-img'); };
+  img.src = src;
   return f;
 }
-/* 阿嬤故事的一頁：只有阿嬤寫的內文，不放標題（grandma.json 的 title 不顯示）；最後一封信夾著照片 */
+/* 阿嬤故事的一頁：只有阿嬤寫的內文，不放標題（grandma.json 的 title 不顯示）；最後一封信夾著年輕和老年的照片 */
 function grandmaPage(grandma, s) {
   const page = diaryPage(pageNo(lastYokaiPage() + grandma.stories.indexOf(s) + 1), el('p', {}, diaryText(s.text)));
-  if (s === grandma.stories.at(-1)) page.querySelector('.diary-mask').prepend(grandmaPhoto());
+  if (s === grandma.stories.at(-1)) page.querySelector('.diary-mask').prepend(el('div', { class: 'grandma-photos' }, grandmaPhoto('young'), grandmaPhoto('old')));
   return page;
 }
 

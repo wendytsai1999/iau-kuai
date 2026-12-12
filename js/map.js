@@ -39,8 +39,8 @@
     const collected = caught(y);
     const state = collected ? 'caught' : 'ready';
     const g = s('g', {
-      class: `marker ${state}`, transform: `translate(${x.toFixed(1)},${yy.toFixed(1)})`,
-      role: collected ? 'img' : 'button', 'aria-label': `${y.name}（${collected ? '已收服' : y.place}）`
+      class: `marker ${state}`, transform: `translate(${x.toFixed(1)},${yy.toFixed(1)})`, role: 'button', tabindex: 0,
+      'aria-label': `${y.name}（${collected ? '已收服，再玩一次' : y.place}）`
     });
     g.append(s('circle', { r: 8, class: 'glow' }), s('image', { href: 'share-img/coin-front.webp', x: -6.5, y: -6.5, width: 13, height: 13, class: 'coin-c' }));
     const t = s('text', { x: x.toFixed(1), y: (yy - 10.5).toFixed(1), 'text-anchor': 'middle', class: 'name' }); t.textContent = y.name + (collected ? '（已收服）' : '');
@@ -48,7 +48,6 @@
     const showName = on => () => t.classList.toggle('on', on);
     g.addEventListener('mouseenter', showName(true)); g.addEventListener('mouseleave', showName(false));
     g.addEventListener('focus', showName(true)); g.addEventListener('blur', showName(false));
-    g.setAttribute('tabindex', '0');
     g.addEventListener('keydown', e => {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
@@ -56,8 +55,6 @@
     });
     if (!collected) g.addEventListener('click', () => start(y));
     else {
-      g.setAttribute('role', 'button');
-      g.setAttribute('aria-label', `${y.name}（已收服，再玩一次）`);
       const btn = s('g', { class: 'replay', transform: `translate(${x.toFixed(1)},${(yy + 9).toFixed(1)})` });
       const label = s('text', { x: 0, y: 5.3, 'text-anchor': 'middle' }); label.textContent = '再玩一次';
       btn.append(s('rect', { x: -17, y: 0, width: 34, height: 8, rx: 2 }), label);
