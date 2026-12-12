@@ -225,10 +225,10 @@ html:not(.has-diary-flip-img) .flipping::after {
 @media (prefers-reduced-motion: reduce) { .rules-page li.broken, .rules-page ol.broken { animation: none; } }
 
 .popup:has(.rules-book) {
-  max-width: min(98rem, 96vw); max-height: 94vh; background: transparent; box-shadow: none; border: 0; padding: .4rem;
+  max-width: min(98rem, 96vw); max-height: 98vh; background: transparent; box-shadow: none; border: 0; padding: .4rem;
 }
-/* 關卡裡跳出的規則日記：盡量寬（規則多也少捲動），但整本要放得進彈窗的高度（90vh 扣掉上方標題） */
-.popup .rules-book { margin: 0 auto; width: min(100%, 96rem, calc((90vh - 5rem) * var(--diary-ratio, 1.5) * var(--over))); }
+/* 關卡裡跳出的規則日記：盡量寬（規則多也少捲動），但整本要放得進彈窗的高度（98vh 扣掉上方標題） */
+.popup .rules-book { margin: 0 auto; width: min(100%, 96rem, calc((98vh - 4rem) * var(--diary-ratio, 1.5) * var(--over))); }
 /* 違反規則／收音機的標題：寫在日記本和遮罩外面，日記上方 */
 .rules-hint { margin: 0 0 1rem; color: var(--gold); font-family: var(--serif); font-size: 1.5rem; letter-spacing: .12em; text-shadow: 0 2px 8px #000; }
 .rules-page h2 { font-size: 1.22rem; letter-spacing: .06em; }
@@ -284,6 +284,12 @@ html:not(.has-diary-flip-img) .flipping::after {
 .corner .return-map span { font-size: 1.35em; line-height: 1; }
 /* 地圖頁遺物、擲筊的 SKIP（跳過這一頁） */
 .corner .skip { letter-spacing: .12em; }
+/* 再玩一次的註記（share.js replayNote）：工具列下面左邊，不擋點擊 */
+.replay-note {
+  position: fixed; left: var(--hud-inset, clamp(.85rem, 3vw, 2.8rem)); top: calc(var(--topbar-h, 52px) + .6rem); z-index: 30;
+  margin: 0; padding: .3rem .7rem; color: var(--gold); background: #08070bcc; border: 1px solid #c3ab8466; border-radius: .3rem;
+  font-size: .78rem; letter-spacing: .08em; pointer-events: none;
+}
 .corner-switch[aria-checked="true"] .sound-switch { background: #665541; border-color: var(--gold2); }
 .corner-switch[aria-checked="true"] .sound-switch::after { transform: translateX(.94rem); background: #fff0cc; }
 /* 加快：淡入、條的移動也一起變快（等待時間由 share.js pace() 縮短） */

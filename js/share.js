@@ -147,6 +147,12 @@ function resetAll() { localStorage.removeItem(KEY_PROGRESS); [KEY_TRIP, KEY_LEVE
 function getTrip() { try { return JSON.parse(tripStore.getItem(KEY_TRIP)); } catch (e) { return null; } }
 const saveTrip = t => tripStore.setItem(KEY_TRIP, JSON.stringify(t));
 const clearTrip = () => tripStore.removeItem(KEY_TRIP);
+/* 再玩一次的註記：已收服的妖怪再玩一次只是純玩，畫面左上一直標著，提醒這趟不會改變紀錄 */
+function replayNote(on) {
+  const note = document.getElementById('replay-note');
+  if (!on) return note?.remove();
+  if (!note) document.body.append(el('p', { class: 'replay-note', id: 'replay-note' }, '再玩一次・純玩，不會改變紀錄'));
+}
 /* 右下「地圖頁」先跳的彈窗；lose = 這一趟的進度會不會作廢（會的話多一句提醒） */
 const askLeave = (lose = true) => ask(el('div', {}, el('h2', {}, '要回地圖頁嗎？'),
   lose ? el('p', {}, '這一趟的進度都會作廢') : null), { yes: '回地圖頁', no: '留下來' });
@@ -222,10 +228,10 @@ function grandmaPhoto() {
   img.src = GRANDMA_PHOTO;
   return f;
 }
-/* 阿嬤故事的一頁；最後一封信夾著照片 */
+/* 阿嬤故事的一頁：只有阿嬤寫的內文，不放標題（grandma.json 的 title 不顯示）；最後一封信夾著照片 */
 function grandmaPage(grandma, s) {
-  const page = diaryPage(pageNo(lastYokaiPage() + grandma.stories.indexOf(s) + 1), el('h4', {}, s.title), el('p', {}, diaryText(s.text)));
-  if (s === grandma.stories.at(-1)) page.firstChild.prepend(grandmaPhoto());
+  const page = diaryPage(pageNo(lastYokaiPage() + grandma.stories.indexOf(s) + 1), el('p', {}, diaryText(s.text)));
+  if (s === grandma.stories.at(-1)) page.querySelector('.diary-mask').prepend(grandmaPhoto());
   return page;
 }
 

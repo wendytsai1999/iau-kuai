@@ -40,7 +40,8 @@
     order: (Y.dialogue || []).map(q => shuffle((q.options || []).map((_, i) => i))),
     relicUsed: false, mingpanOn: false, angerCancelled: false,
     points: null, hp: null, shopItems: null, cart: [], bag: null, fighting: false,
-    round: 0, playerHp: 0, yokaiHp: B.yokaiHp, used: [], log: [], result: null, coinTaken: false
+    round: 0, playerHp: 0, yokaiHp: B.yokaiHp, used: [], log: [], result: null, coinTaken: false,
+    replay: getProgress().captured.includes(id) // 再玩一次：之前就收服過，這趟純玩，紀錄不變
   });
   let S = (() => {
     try {
@@ -50,6 +51,7 @@
     return fresh();
   })();
   const save = () => { if (!preview) tripStore.setItem(KEY_LEVEL, JSON.stringify(S)); };
+  replayNote(S.replay);
 
   /* 背景：每一題各有一張（bg-q1／2／3.webp），決戰用 bg-battle.webp。
      其他畫面用哪一張寫在 data/settings.json 的 backgrounds */
@@ -699,7 +701,9 @@
       el('div', { class: 'capture-cols' }, drawCard(Y, id),
         el('div', {},
           yokaiPage(Y, el('h4', {}, '阿嬤和妖怪們')),
-          el('p', { class: 'got-coin' }, el('span', { class: 'coin big' }), `${N}交出了阿嬤留下的銅錢。你已經收回 ${coins} 枚。`),
+          el('p', { class: 'got-coin' }, el('span', { class: 'coin big' }), S.replay
+            ? `${N}的銅錢你之前就收回了，這次是再見一面。你已經收回 ${coins} 枚。`
+            : `${N}交出了阿嬤留下的銅錢。你已經收回 ${coins} 枚。`),
           el('a', { class: 'btn primary back-hunt', href: 'map.html' }, coins >= 14 ? '回到地圖' : '回到地圖繼續尋妖')))));
     /* 收回的銅錢達 settings.endAfter：右下角多一顆「回阿嬤房間」（「地圖頁」那顆也還在） */
     if (coins >= settings.endAfter && !document.querySelector('.return-home')) {

@@ -31,6 +31,9 @@
   const s = (t, a) => { const e = document.createElementNS(NS, t); for (const x in a) e.setAttribute(x, a[x]); return e; };
   /* 名字放在最上面一層，不會被後面畫的銅錢蓋住；滑過或選到那個銅錢才出現 */
   const labels = s('g', { class: 'marker-labels' });
+  /* 已收服的銅錢：滑過（手機點一下、鍵盤選到）在銅錢下面出現「再玩一次」，也放在最上面一層。
+     離開銅錢後稍等一下才收起來，滑鼠來得及移到按鈕上 */
+  const replays = s('g', { class: 'marker-replays' });
   yokai.forEach(y => {
     const [x, yy] = project(y.latlng);
     const collected = caught(y);
@@ -45,23 +48,36 @@
     const showName = on => () => t.classList.toggle('on', on);
     g.addEventListener('mouseenter', showName(true)); g.addEventListener('mouseleave', showName(false));
     g.addEventListener('focus', showName(true)); g.addEventListener('blur', showName(false));
-    if (!collected) {
-      g.setAttribute('tabindex', '0');
-      g.addEventListener('click', () => start(y));
-      g.addEventListener('keydown', e => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
-        e.preventDefault();
-        start(y);
-      });
+    g.setAttribute('tabindex', '0');
+    g.addEventListener('keydown', e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      start(y);
+    });
+    if (!collected) g.addEventListener('click', () => start(y));
+    else {
+      g.setAttribute('role', 'button');
+      g.setAttribute('aria-label', `${y.name}（已收服，再玩一次）`);
+      const btn = s('g', { class: 'replay', transform: `translate(${x.toFixed(1)},${(yy + 9).toFixed(1)})` });
+      const label = s('text', { x: 0, y: 5.3, 'text-anchor': 'middle' }); label.textContent = '再玩一次';
+      btn.append(s('rect', { x: -17, y: 0, width: 34, height: 8, rx: 2 }), label);
+      replays.append(btn);
+      let timer = null;
+      const show = () => { clearTimeout(timer); btn.classList.add('on'); };
+      const hide = () => { clearTimeout(timer); timer = setTimeout(() => btn.classList.remove('on'), 300); };
+      [g, btn].forEach(n => { n.addEventListener('mouseenter', show); n.addEventListener('mouseleave', hide); });
+      g.addEventListener('focus', show); g.addEventListener('blur', hide);
+      g.addEventListener('click', show);
+      btn.addEventListener('click', () => start(y));
     }
     svg && svg.append(g);
   });
-  svg && svg.append(labels);
+  svg && svg.append(labels, replays);
 
   let trip = null;
+  /* 開始一趟；已收服的也可以再玩一次：純玩，紀錄不變（replay 記在這一趟，畫面上會標註） */
   function start(y) {
-    if (getProgress().captured.includes(y.id)) return;
-    trip = { id: y.id, relic: null, jiaobei: null };
+    trip = { id: y.id, relic: null, jiaobei: null, replay: getProgress().captured.includes(y.id) };
     saveTrip(trip); tripStore.removeItem(KEY_LEVEL);
     location.hash = 'relic';
   }
@@ -92,6 +108,7 @@
     if ((forced || want) === 'jiaobei' && trip.jiaobei === NO_THROW) forced = 'rules'; // 沒擲的那頁不用再看
     if (forced) { want = forced; history.replaceState(null, '', `#${forced}`); }
     $('return-map').classList.toggle('hidden', want === 'pick'); // 地圖頁本身不用這顆
+    replayNote(!!trip?.replay && want !== 'pick');
     $('skip').classList.toggle('hidden', !(want === 'relic' || (want === 'jiaobei' && !trip.jiaobei)));
     document.querySelectorAll('.step').forEach(e => e.classList.toggle('hidden', e.id !== `step-${want}`));
     $('step-pick').classList.remove('unroll-wait');

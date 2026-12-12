@@ -55,9 +55,9 @@
 #jiaobei-next { margin-top: 1.2rem; } /* 結果那句到「翻開日記」的距離 */
 
 /* 地圖的規則日記：外框與遮罩樣式在 share.css .rules-book；這裡只調大小。
-   日記也看畫面高度：高度最多是「畫面高 − 工具列 52px − 上方留白 6vh − 日記上下外距 1rem＋1rem − 「出發」約 3.3rem − 下面留 1.5rem」，
-   所以不用往下捲就按得到「出發」 */
-#step-rules { --rules-h: calc(100dvh - 52px - 6vh - 7.8rem); }
+   日記也看畫面高度：高度最多是「畫面高 − 工具列 52px − 上下留一點 2rem」，盡量放大；
+   「出發」在日記下面，要往下捲一點才按得到 */
+#step-rules { --rules-h: calc(100dvh - 52px - 2rem); }
 #rules-page .rules-book {
   width: min(100%, 76rem, calc(var(--rules-h) * 1.5)); /* 寬一點，規則多也少捲動 */
   margin: 1rem auto;
@@ -99,6 +99,14 @@
 /* 名字滑過或選到銅錢才出現（map.js 加上 .on） */
 .marker-labels text { opacity: 0; transition: opacity .2s; }
 .marker-labels text.on { opacity: 1; }
+/* 已收服銅錢下面的「再玩一次」：平常藏著、不能按，滑過銅錢才出現 */
+.marker.caught { cursor: pointer; }
+.replay { opacity: 0; pointer-events: none; cursor: pointer; transition: opacity .2s; }
+.replay.on { opacity: 1; pointer-events: auto; }
+.replay rect { fill: var(--ink); stroke: var(--gold); stroke-width: .6; }
+.replay text { fill: var(--gold); font-size: 5px; font-family: var(--serif); font-weight: 700; letter-spacing: .08em; pointer-events: none; }
+.replay:hover rect { fill: var(--gold); }
+.replay:hover text { fill: var(--ink); }
 
 /* 打開地圖：像卷軸一樣，兩根軸從中間往左右攤開，攤開後軸淡出（map.js unrollMap，只在進地圖頁時播一次） */
 #step-pick.unroll-wait { visibility: hidden; }
