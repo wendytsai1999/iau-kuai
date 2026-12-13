@@ -251,7 +251,7 @@ function zoomable(node, label, big) {
 /* 阿嬤的照片：老年（share-img/grandma-old.webp）= 開場從抽屜飄出來那張；
    年輕（share-img/grandma-young.webp）和老年兩張並排夾在最後那封信的最上面（收回全部銅錢才有）。
    照片下方的白邊寫著年份。點一下（或按 Enter）跳出放大的照片。沒有圖時是一個空的相框。 */
-const GRANDMA_PHOTOS = { old: ['share-img/grandma-old.webp', '阿嬤的照片', '2020'], young: ['share-img/grandma-young.webp', '年輕時的阿嬤', '1978'] };
+const GRANDMA_PHOTOS = { old: ['share-img/grandma-old.webp', '阿嬤的照片', '2020'], young: ['share-img/grandma-young.webp', '年輕時的阿嬤', '1968'] };
 function grandmaPhoto(age = 'old', big = false) {
   const [src, label, year] = GRANDMA_PHOTOS[age];
   const f = el('figure', { class: `grandma-photo${big ? ' big' : ''}`, role: 'img', 'aria-label': `${label}（${year}）` },
