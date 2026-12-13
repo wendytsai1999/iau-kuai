@@ -268,9 +268,13 @@ html:not(.has-diary-flip-img) .flipping::after {
 .read-more { align-self: flex-end; margin: .15rem 0 0; padding: .1rem .5rem; font: 600 .75rem var(--serif); color: var(--gold); background: none; border: 1px solid var(--edge); border-radius: .3rem; cursor: pointer; }
 .read-more:hover { color: var(--paper); border-color: var(--gold); }
 
-/* 右下角：「加快」開關＋「地圖頁」 */
+/* 右下角：「加快」開關＋（關卡裡收回 3 枚以上）「回阿嬤房間」＋「地圖頁」；手機上按鈕縮小一點，字不換行 */
 .corner { position: fixed; right: var(--hud-inset, clamp(.85rem, 3vw, 2.8rem)); bottom: 1.15rem; z-index: 31; display: flex; gap: .6rem; align-items: center; }
-.corner .btn { display: inline-flex; align-items: center; gap: .55rem; padding: .6rem .9rem; border-radius: .35rem; color: var(--gold); box-shadow: 0 .5rem 1.5rem #0008; }
+.corner .btn { display: inline-flex; align-items: center; gap: .55rem; padding: .6rem .9rem; border-radius: .35rem; color: var(--gold); box-shadow: 0 .5rem 1.5rem #0008; white-space: nowrap; }
+@media (max-width: 640px) {
+  .corner { gap: .4rem; }
+  .corner .btn { gap: .4rem; padding: .55rem .6rem; letter-spacing: .04em; }
+}
 .corner .return-map span { font-size: 1.35em; line-height: 1; }
 /* 地圖頁遺物、擲筊的 SKIP（跳過這一頁） */
 .corner .skip { letter-spacing: .12em; }
@@ -342,7 +346,10 @@ button.tool:hover { background: #29212a; color: var(--paper); }
 .card-pop .card { width: min(480px, 92vw, calc((100dvh - 3.6rem) * 5 / 8)); }
 @media (max-width: 640px) {
   .topbar { flex-wrap: wrap; gap: .4rem; }
-  .tool { min-width: 0; padding-inline: .55rem; }
+  .tool { min-width: 0; padding-inline: .45rem; letter-spacing: .03em; } /* 窄手機工具列也放得下，畫面不會左右捲 */
+}
+@media (max-width: 400px) {
+  .tool { gap: .25rem; padding-inline: .38rem; font-size: .8rem; letter-spacing: 0; }
 }
 .relic-pic .missing-label, .goods-pic .missing-label, .slot-pic .missing-label { font-size: .62rem; padding: .2em; }
 

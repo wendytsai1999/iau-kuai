@@ -153,9 +153,9 @@ function replayNote(on) {
   if (!on) return note?.remove();
   if (!note) document.body.append(el('p', { class: 'replay-note', id: 'replay-note' }, '再玩一次（不改變紀錄）'));
 }
-/* 右下「地圖頁」先跳的彈窗；lose = 這一趟的進度會不會作廢（會的話多一句提醒） */
-const askLeave = (lose = true) => ask(el('div', {}, el('h2', {}, '要回地圖頁嗎？'),
-  lose ? el('p', {}, '這一趟的進度都會作廢') : null), { yes: '回地圖頁', no: '留下來' });
+/* 離開這一趟前先跳的彈窗；lose = 這一趟的進度會不會作廢（會的話多一句提醒），place = 要去哪 */
+const askLeave = (lose = true, place = '地圖頁') => ask(el('div', {}, el('h2', {}, `要回${place}嗎？`),
+  lose ? el('p', {}, '這一趟的進度都會作廢') : null), { yes: `回${place}`, no: '留下來' });
 
 /* ---------- 建立畫面元素 ---------- */
 function el(tag, attrs = {}, ...kids) {
@@ -362,6 +362,8 @@ function cornerButtons(map, skip) {
   const box = el('div', { class: 'corner', id: 'corner' }, fast, skipBtn,
     map ? el('button', { class: 'btn small return-map', id: 'return-map', onclick: map }, '地圖頁', el('span', { 'aria-hidden': 'true' }, '›')) : null);
   document.body.append(box);
+  /* 右下角按鈕的高度存成 --corner-h：手機上左下的好感／反感列疊在它上面，不會被擋住 */
+  new ResizeObserver(() => document.documentElement.style.setProperty('--corner-h', `${box.offsetHeight}px`)).observe(box);
   return box;
 }
 

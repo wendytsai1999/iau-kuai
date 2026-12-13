@@ -4,16 +4,22 @@
    中立：talk（1 題）→ capture
    好妖、中立答錯可以再選一次，第二次還錯就回地圖頁（這一趟作廢） */
 (async function () {
-  /* 右下「地圖頁」= 放棄這一趟；收服的妖怪、銅錢、圖卡和日記都還在。
-     不管玩到哪一步都先跳彈窗問；已經收服或失敗時，彈窗不提「進度作廢」。
-     資料還在讀（S 還沒有）時按也問得出來 */
+  /* 右下「地圖頁」「回阿嬤房間」= 離開這一趟；收服的妖怪、銅錢、圖卡和日記都還在。
+     這一趟還沒結束就先跳彈窗問（資料還在讀、S 還沒有時也問）；已經收下銅錢或失敗了就直接走 */
   let S = null, preview = false;
-  async function leaveLevel(askFirst = true) {
-    if (askFirst && !(await askLeave(!S || !preview && !S.coinTaken && S.result !== '失敗'))) return;
+  const HOME = 'index.html#ending';
+  async function leaveLevel(to = 'map.html') {
+    const ended = S && (S.coinTaken || S.result === '失敗');
+    if (!ended && !(await askLeave(!S || !preview, to === HOME ? '阿嬤房間' : '地圖頁'))) return;
     if (!preview) { tripStore.removeItem(KEY_LEVEL); clearTrip(); }
-    location.href = 'map.html';
+    location.href = to;
   }
   topBar({ inLevel: true, onLeave: () => leaveLevel() });
+  /* 收回的銅錢達 settings.endAfter：右下「地圖頁」左邊多一顆「回阿嬤房間」，整個關卡都在 */
+  function homeButton(appear = false) {
+    if ($('return-home')) return;
+    $('return-map').before(el('button', { class: `btn small${appear ? ' appear' : ''}`, id: 'return-home', onclick: () => leaveLevel(HOME) }, '回阿嬤房間'));
+  }
   const id = param('name');
   if (!id) { location.href = 'map.html'; return; }
 
@@ -21,6 +27,7 @@
   try { ({ settings, grandma, list } = await loadShared()); Y = await loadPlayableYokai(id); }
   catch (e) { return showError(e, $('stage')); }
   document.title = `尋妖，嬤？｜${Y.name}`;
+  if (getProgress().captured.length >= settings.endAfter) homeButton();
   const B = settings.battle;
   const pic = f => yokaiImage(id, f);
   const N = Y.name;
@@ -435,7 +442,7 @@
     } else if (lastWrong) {
       replyP = lastWrong.reply ? el('p', { class: 'reply-text' }, text(lastWrong.reply)) : null;
       after = failed
-        ? [el('p', { class: 'hint' }, `${N}不再回應你了。這一趟只能先回地圖頁。`), el('button', { class: 'btn primary', onclick: () => leaveLevel(false) }, '回地圖頁')]
+        ? [el('p', { class: 'hint' }, `${N}不再回應你了。這一趟只能先回地圖頁。`), el('button', { class: 'btn primary', onclick: () => leaveLevel() }, '回地圖頁')]
         : [el('p', { class: 'hint' }, '再想想，重新選一次。')];
       reply = el('div', { class: 'reply', tabindex: '-1', 'aria-label': '妖怪的反應' }, replyP, ...after);
     }
@@ -586,7 +593,7 @@
       const endText = win ? `你的命數比${N}的執念還重，你收服了${N}。` : `${N}的執念還是比你的命數重，你收服不了${N}。`; // 輸贏 = 最後一回合後命數和執念比大小
       const endP = el('p', {}, endText), endLine = el('div', { class: 'line' }, endP);
       const after = win ? el('button', { class: 'btn primary', onclick: findPage }, `成功找回${N}日記頁`)
-        : el('div', {}, el('p', {}, '回到地圖後可以再挑戰一次。'), el('button', { class: 'btn primary', onclick: () => leaveLevel(false) }, '回地圖頁'));
+        : el('div', {}, el('p', {}, '回到地圖後可以再挑戰一次。'), el('button', { class: 'btn primary', onclick: () => leaveLevel() }, '回地圖頁'));
       talk.append(el('p', { class: 'step-no' }, '執念力場結束'), endLine, after);
       const endNo = talk.querySelector('.step-no');
       if (battleIntro) (async () => {           // 剛打完：「執念力場結束」、結果和按鈕一起出現
@@ -679,10 +686,12 @@
 
   /* 收服：收下這隻的銅錢（只收一次）；回傳這次剛好湊滿枚數、解鎖的阿嬤故事 */
   function takeCoin() {
-    if (S.coinTaken || preview) return [];
+    if (S.coinTaken) return [];
+    S.coinTaken = true; save(); // 預覽模式也記著（離開時不用再問），只是不寫進紀錄
+    if (preview) return [];
     const p = getProgress(), before = p.captured.length;
     if (!p.captured.includes(id)) p.captured.push(id);
-    saveProgress(p); S.coinTaken = true; save(); clearTrip(); sfx('capture');
+    saveProgress(p); clearTrip(); sfx('capture');
     $('coin-count').textContent = `${p.captured.length}/14`;
     return grandma.stories.filter(s => before < s.coins && p.captured.length >= s.coins);
   }
@@ -706,13 +715,11 @@
           el('p', { class: 'got-coin' }, el('span', { class: 'coin big' }), S.replay
             ? `${N}的銅錢你之前就收回了，這次是再見一面。你已經收回 ${coins} 枚。`
             : `${N}交出了阿嬤留下的銅錢。你已經收回 ${coins} 枚。`),
-          el('a', { class: 'btn primary back-hunt', href: 'map.html' }, coins >= 14 ? '回到地圖' : '回到地圖繼續尋妖')))));
-    /* 收回的銅錢達 settings.endAfter：右下角多一顆「回阿嬤房間」（「地圖頁」那顆也還在） */
-    if (coins >= settings.endAfter && !document.querySelector('.return-home')) {
-      const home = el('a', { class: 'btn small return-home pending', href: 'index.html#ending' }, '回阿嬤房間');
-      $('corner').prepend(home);
-      home.classList.remove('pending'); home.classList.add('appear');
-    }
+          /* 銅錢夠了：「回阿嬤房間」和「回到地圖」兩顆並排（跟右下角那兩顆一樣，收服後都直接走） */
+          el('div', { class: 'row end-btns' },
+            coins >= settings.endAfter ? el('a', { class: 'btn primary', href: HOME }, '回阿嬤房間') : null,
+            el('a', { class: 'btn primary', href: 'map.html' }, coins >= list.length ? '回到地圖' : '回到地圖繼續尋妖'))))));
+    if (coins >= settings.endAfter) homeButton(true); // 這次剛好湊滿：右下角那顆淡入出現
   }
 
   show();

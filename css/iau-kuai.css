@@ -115,6 +115,10 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
   background: #100d14eb; border: 1px solid #665541ab; border-radius: .35rem;
   box-shadow: 0 .5rem 1.5rem #0008; backdrop-filter: blur(10px);
 }
+/* 手機：左下的好感／反感列疊在右下按鈕上面（並排放不下，會被擋住） */
+@media (max-width: 640px) {
+  .bottombar { bottom: calc(1.15rem + var(--corner-h, 2.6rem) + .5rem); max-width: calc(100vw - 2 * var(--hud-inset)); }
+}
 .meters { display: flex; flex-wrap: wrap; gap: .5rem .95rem; }
 /* 擲筊效果動到好感／反感時的說明小字（settings.json jiaobei 的 note），不寫數字 */
 .bar-note { flex-basis: 100%; order: 9; margin: 0; max-width: 20rem; color: var(--paper2); font-size: .8rem; line-height: 1.6; }
@@ -241,6 +245,7 @@ body { --hud-inset: clamp(.85rem, 3vw, 2.8rem); }
 
 .capture { text-align: center; }
 .capture-cols { display: grid; grid-template-columns: auto 1fr; gap: 3rem; align-items: start; text-align: left; margin-top: 2rem; }
+.end-btns { justify-content: center; margin-top: 0; }
 .got-coin { display: flex; gap: .8rem; align-items: center; justify-content: center; color: var(--gold); font-family: var(--serif); margin: 1.5rem 0; }
 .coin.big { width: 2.4rem; height: 2.4rem; flex: none; animation: spin-coin 1.2s ease; }
 @keyframes spin-coin { from { transform: rotateY(720deg) scale(.3); } }

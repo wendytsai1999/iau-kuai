@@ -101,6 +101,7 @@
 
   /* 結局：內容（日記頁）都準備好才整個顯示，不會先出現空的再跳出字 */
   async function showEnding() {
+    stopPhoto(); // 離開或重新進結局：上一次還在等、還在飛的照片都收掉
     const on = hash() === 'ending';
     document.documentElement.classList.toggle('at-ending', on);
     $('opening').classList.toggle('hidden', on);
@@ -119,22 +120,29 @@
   }
 
   /* 阿嬤的照片（年輕、老年兩張一起）：讀到最後那封信時，先從信裡滑出來、放大停在畫面中間，再夾回信上（每次進結局一次） */
+  let shown = null, watcher = null, flying = null; // 這次結局的照片、等它進畫面的觀察器、正在飛的那組複製品
+  function stopPhoto() {
+    watcher?.disconnect(); flying?.remove(); shown = watcher = flying = null;
+    document.body.classList.remove('photo-dim');
+  }
   function watchPhoto(photo) {
     if (!photo || reducedMotion()) return;
-    photo.classList.add('waiting');
-    new IntersectionObserver((entries, io) => {
+    photo.classList.add('waiting'); shown = photo;
+    watcher = new IntersectionObserver(entries => {
       if (!entries[0].isIntersecting) return;
-      io.disconnect(); slidePhoto(photo);
-    }, { threshold: .9 }).observe(photo);          // 照片差不多整組進到畫面才開始
+      watcher.disconnect(); watcher = null; slidePhoto(photo);
+    }, { threshold: .9 });
+    watcher.observe(photo);                         // 照片差不多整組進到畫面才開始
   }
   async function slidePhoto(photo) {
     await Promise.all([...photo.querySelectorAll('.grandma-photo')].map(p => p.ready)); // 兩張圖都讀好才複製來飛
+    if (shown !== photo) return;                         // 等圖的時候離開了結局
     const r = photo.getBoundingClientRect();
     const fly = photo.cloneNode(true);
     fly.classList.remove('waiting'); fly.classList.add('photo-fly'); fly.setAttribute('aria-hidden', 'true');
     const w = photo.offsetWidth, h = photo.offsetHeight;
     Object.assign(fly.style, { left: r.left + 'px', top: r.top + 'px', width: w + 'px', height: h + 'px' });
-    document.body.append(fly); document.body.classList.add('photo-dim');
+    document.body.append(fly); document.body.classList.add('photo-dim'); flying = fly;
     const k = Math.min(3, innerHeight * .62 / h, innerWidth * .9 / w);
     const center = `translate(${innerWidth / 2 - (r.left + r.width / 2)}px, ${innerHeight / 2 - (r.top + r.height / 2)}px) scale(${k})`;
     const home = 'translate(0, 0) scale(1)';
@@ -144,11 +152,13 @@
       { transform: center, opacity: 1 }
     ], { duration: pace(1800), easing: 'ease-in-out', fill: 'forwards' }).finished;
     await sleep(2400);                                   // 停在中間讓玩家看清楚
+    if (flying !== fly) return;                          // 中途離開結局：已經收掉了
     document.body.classList.remove('photo-dim');
     const r2 = photo.getBoundingClientRect();            // 這段時間可能捲動過，重新對準信上的位置
     const back = `translate(${r2.left - r.left}px, ${r2.top - r.top}px) scale(1)`;
     await fly.animate([{ transform: center }, { transform: back }], { duration: pace(1100), easing: 'ease-in-out', fill: 'forwards' }).finished;
-    photo.classList.remove('waiting'); fly.remove();
+    if (flying !== fly) return;
+    photo.classList.remove('waiting'); stopPhoto();
   }
   window.addEventListener('hashchange', showEnding);
   showEnding();
