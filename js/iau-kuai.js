@@ -45,7 +45,7 @@
   const startAnger = settings.jiaobei.find(roll => roll.id === 'startAnger')?.anger || 0; // 反反：一開始的反感
 
   /* 關卡進度：每一步做完就存，重新整理會回到同一步。
-     選項一按下去就算數，重新整理也不能反悔；只有「回地圖頁」會把這一趟作廢。 */
+     選項一按下去就算數，重新整理也不能反悔；只有離開這一趟（右下「地圖頁」「回阿嬤房間」）會把它作廢。 */
   const fresh = () => ({
     id, faction: Y.faction, favor: 0, anger: rollEffect === 'startAnger' && !simple ? startAnger : 0, q: firstQ, answered: false, answers: [], wrong: [],
     order: (Y.dialogue || []).map(q => shuffle((q.options || []).map((_, i) => i))),

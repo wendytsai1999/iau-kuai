@@ -138,15 +138,17 @@ const KEY_PROGRESS = 'iaukuai-progress', KEY_TRIP = 'iaukuai-trip', KEY_LEVEL = 
 const tripStore = sessionStorage;
 /* 展示模式：網址帶 ?demo=all 進來，這個分頁當作 14 隻都收服（之後換頁不用再帶參數）。
    進度改存在這個分頁（sessionStorage），關掉分頁就結束，玩家原本的紀錄不動。
-   第一次進來先寫好全部收服的進度，再拿掉網址參數重新載入一次 */
+   第一次進來先寫好全部收服的進度，再拿掉 demo 參數（其他參數留著）重新載入一次；載入前畫面先藏起來，不會閃一下原本的進度 */
 const isDemo = () => tripStore.getItem(KEY_DEMO) === '1';
 const progressStore = () => isDemo() ? tripStore : localStorage;
 if (new URLSearchParams(location.search).get('demo') === 'all') {
   tripStore.setItem(KEY_DEMO, '1');
+  document.documentElement.style.visibility = 'hidden';
   loadList().then(l => {
     tripStore.setItem(KEY_PROGRESS, JSON.stringify({ captured: l.map(y => y.id) }));
-    location.replace(location.pathname + location.hash);
-  });
+    const u = new URL(location.href); u.searchParams.delete('demo');
+    location.replace(u);
+  }).catch(() => { document.documentElement.style.visibility = ''; }); // 名單讀不到：照常顯示，讓頁面自己的錯誤訊息看得到
 }
 function getProgress() {
   try {
