@@ -198,7 +198,7 @@ const lastYokaiPage = () => Math.max(0, ...Object.values(pageOf)) || 14; // 阿�
 const yokaiPage = (d, heading) => diaryPage(pageNo(pageOf[d.id]), heading,
   d.faction !== 'bad' && d.ruleText ? el('div', { class: 'page-old' }, el('p', {}, diaryText(d.ruleText))) : null,
   el('div', { class: 'page-new' }, diaryArt(d), el('p', {}, diaryText(d.grandmaStory, 'grandmaStory'))));
-/* 日記插畫（客製化，不是每隻都有）：夾在找回的故事上面。
+/* 日記插畫（客製化，不是每隻都有）：夾在找回的故事上面，點一下放大。
    依序找 img/diary.webp、diary-2.webp、diary-3.webp，讀得到一張才找下一張，多張並排；
    一張都沒有就什麼都不放，也不借範例妖怪的圖 */
 const DIARY_ART = ['diary.webp', 'diary-2.webp', 'diary-3.webp'];
@@ -208,7 +208,8 @@ function diaryArt(d) {
     if (i >= DIARY_ART.length) return;
     const art = new Image(); art.alt = `${d.name || ''}的插畫`;
     art.addEventListener('load', () => {
-      box.append(el('figure', { class: 'diary-art' }, art));
+      box.append(zoomable(el('figure', { class: 'diary-art' }, art), art.alt,
+        () => el('figure', { class: 'diary-art big' }, el('img', { src: art.src, alt: art.alt }))));
       box.classList.remove('hidden');
       next(i + 1);
     });
@@ -218,20 +219,25 @@ function diaryArt(d) {
   return box;
 }
 
+/* 點一下（或按 Enter、空白鍵）放大：node 變成可以按的，按了跳出 big() 做的大圖（彈窗透明，只用叉叉或 Esc 關） */
+function zoomable(node, label, big) {
+  node.classList.add('zoomable'); node.tabIndex = 0;
+  node.setAttribute('role', 'button'); node.setAttribute('aria-label', `${label}，點一下放大`);
+  const zoom = () => popup(big(), { button: null });
+  node.addEventListener('click', zoom);
+  node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(); } });
+  return node;
+}
+
 /* 阿嬤的照片：老年（share-img/grandma-old.webp）= 開場從抽屜飄出來那張；
    年輕（share-img/grandma-young.webp）和老年兩張並排夾在最後那封信的最上面（收回全部銅錢才有）。
    照片下方的白邊寫著年份。點一下（或按 Enter）跳出放大的照片。沒有圖時是一個空的相框。 */
 const GRANDMA_PHOTOS = { old: ['share-img/grandma-old.webp', '阿嬤的照片', '2020'], young: ['share-img/grandma-young.webp', '年輕時的阿嬤', '1978'] };
 function grandmaPhoto(age = 'old', big = false) {
   const [src, label, year] = GRANDMA_PHOTOS[age];
-  const f = el('figure', { class: `grandma-photo${big ? ' big' : ''}`, role: big ? 'img' : 'button', tabindex: big ? null : 0,
-    'aria-label': `${label}（${year}）${big ? '' : '，點一下放大'}` },
+  const f = el('figure', { class: `grandma-photo${big ? ' big' : ''}`, role: 'img', 'aria-label': `${label}（${year}）` },
     el('span', { class: 'photo-year', 'aria-hidden': 'true' }, year));
-  if (!big) {
-    const zoom = () => popup(grandmaPhoto(age, true), { button: null });
-    f.addEventListener('click', zoom);
-    f.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); zoom(); } });
-  }
+  if (!big) zoomable(f, `${label}（${year}）`, () => grandmaPhoto(age, true));
   const img = new Image();
   f.ready = new Promise(done => { // 圖讀好（或讀不到）才結束：結局飛出來的照片要等它，不然複製到的是空框
     img.onload = () => { f.style.backgroundImage = `url("${src}")`; f.classList.add('has-img'); done(); };
@@ -293,7 +299,8 @@ function sampleImage(path) {
   return match && match[1] !== sampleOf(match[1]) ? yokaiImage(sampleOf(match[1]), match[2]) : null;
 }
 
-/* Popup：右上有叉叉（捲到哪都看得到），效果跟最下面的按鈕一樣；Esc 也可以關。button: null = 最下面不放按鈕，只用叉叉關 */
+/* Popup：右上有叉叉（捲到哪都看得到），效果跟最下面的按鈕一樣；Esc 也可以關。button: null = 最下面不放按鈕，只用叉叉關。
+   內容裡有 .popup-ok-slot 的話，按鈕放在那個位置（例如規則日記的通則下面），不放最下面 */
 function popup(content, { button = '知道了' } = {}) {
   return new Promise(done => {
     let closed = false;
@@ -303,9 +310,12 @@ function popup(content, { button = '知道了' } = {}) {
       mask.classList.remove('show'); setTimeout(() => mask.remove(), 250); done();
     };
     const onKey = e => { if (e.key === 'Escape' && mask === [...document.querySelectorAll('.mask')].at(-1)) close(); };
+    const ok = button ? el('button', { class: 'btn primary popup-ok', onclick: close }, button) : null;
+    const slot = ok && content.querySelector?.('.popup-ok-slot');
+    if (slot) slot.replaceWith(ok);
     const mask = el('div', { class: 'mask' }, el('div', { class: 'popup', role: 'dialog' },
       el('button', { class: 'popup-x', 'aria-label': '關閉', onclick: close }, '✕'),
-      content, button ? el('button', { class: 'btn primary popup-ok', onclick: close }, button) : null));
+      content, slot ? null : ok));
     document.addEventListener('keydown', onKey);
     document.body.append(mask);
     requestAnimationFrame(() => mask.classList.add('show'));

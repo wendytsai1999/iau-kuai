@@ -115,6 +115,7 @@ h1, h2, h3, h4 { text-wrap: balance; }
   border: 1px solid var(--edge); border-top: 3px solid var(--ruby-edge);
 }
 .popup .btn { margin-top: 1.2rem; }
+.rules-page .popup-ok { display: block; margin: 1.2em auto 0; } /* 規則日記的按鈕接在通則下面（跟地圖頁的「出發」一樣） */
 /* 右上叉叉：黏在彈窗頂端，捲到哪都看得到 */
 .popup-x {
   position: sticky; top: 0; z-index: 5; float: right; margin: -1.4rem -.9rem 0 .5rem;
@@ -389,9 +390,13 @@ button.tool:hover { background: #29212a; color: var(--paper); }
   font-family: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Comic Sans MS', cursive; font-size: .8rem; color: #4a3a28;
   transform: rotate(-4deg);
 }
-/* 點了放大：彈窗裡一張大照片（彈窗本身透明，只看得到照片） */
-.grandma-photo:not(.big) { cursor: zoom-in; }
-.popup:has(> .grandma-photo.big) { background: transparent; box-shadow: none; border: 0; overflow: hidden; }
+/* 點了放大（阿嬤的照片、日記插畫）：彈窗裡一張大圖（彈窗本身透明，只看得到圖） */
+.zoomable { cursor: zoom-in; }
+.popup:is(:has(> .grandma-photo.big), :has(> .diary-art.big)) { background: transparent; box-shadow: none; border: 0; overflow: hidden; }
+/* 日記插畫放大：彈窗放寬，整張圖（含白邊）放得進畫面，不出現捲軸 */
+.popup:has(> .diary-art.big) { max-width: min(56rem, 94vw); }
+.diary-art.big { width: fit-content; max-width: 100%; margin: .6rem auto; padding: .7rem; background: #fbf6ea; box-shadow: 0 .8rem 2rem #000a; }
+.diary-art.big img { display: block; max-width: 100%; max-height: calc(86vh - 7rem); width: auto; height: auto; }
 /* 寬度算好讓整張照片（含白邊）放得進彈窗的高度，不出現捲軸 */
 .grandma-photo.big { width: min(26rem, calc(100% - 2rem), calc((84vh - 9rem) * .75)); margin: .6rem auto; transform: none; border-width: .9rem; border-bottom-width: 2.8rem; }
 .grandma-photo.big .photo-year { bottom: -2.8rem; height: 2.8rem; line-height: 2.8rem; left: .3rem; font-size: 1.5rem; }

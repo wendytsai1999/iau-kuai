@@ -383,9 +383,12 @@
     keepInView(target);
   }
   /* 規則日記（違反規則、收音機）：標題（「日記上不是寫了嗎？」等）寫在日記本和遮罩外面、日記上方；
-     日記、遮罩、規則一起出現 */
+     日記、遮罩、規則一起出現。彈窗的按鈕（我記住了、知道了）跟地圖頁的「出發」一樣接在左頁通則下面；
+     手機兩頁上下疊，按鈕放在整本日記下面 */
+  const narrow = matchMedia('(max-width: 640px)'); // 跟 css/share.css 手機版規則日記同一個寬度
   function rulesDiary(mark, heading = settings.ruleBrokenHint) {
     const book = rulesSpread(settings.generalRules, `${N}的規則`, simple ? Y.ruleText : Y.rules || [], null, mark);
+    if (!narrow.matches) book.querySelector('.rules-page').append(el('span', { class: 'popup-ok-slot' }));
     return el('div', { class: 'rules-pop' }, heading ? el('h2', { class: 'rules-hint' }, heading) : null, book);
   }
   async function answer(o) {
@@ -442,7 +445,7 @@
     } else if (lastWrong) {
       replyP = lastWrong.reply ? el('p', { class: 'reply-text' }, text(lastWrong.reply)) : null;
       after = failed
-        ? [el('p', { class: 'hint' }, `${N}不再回應你了。這一趟只能先回地圖頁。`), el('button', { class: 'btn primary', onclick: () => leaveLevel() }, '回地圖頁')]
+        ? [el('p', { class: 'hint' }, `${N}跟你的緣分還沒到。這一趟只能先回地圖頁。`), el('button', { class: 'btn primary', onclick: () => leaveLevel() }, '回地圖頁')]
         : [el('p', { class: 'hint' }, '再想想，重新選一次。')];
       reply = el('div', { class: 'reply', tabindex: '-1', 'aria-label': '妖怪的反應' }, replyP, ...after);
     }
