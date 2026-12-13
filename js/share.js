@@ -132,26 +132,43 @@ async function typeText(target, value, field, speed = 45) {
 }
 
 /* ---------- 進度（存在玩家自己的瀏覽器） ---------- */
-const KEY_PROGRESS = 'iaukuai-progress', KEY_TRIP = 'iaukuai-trip', KEY_LEVEL = 'iaukuai-level';
-function getProgress() {
-  try {
-    const captured = JSON.parse(localStorage.getItem(KEY_PROGRESS))?.captured;
-    return { captured: Array.isArray(captured) ? captured : [] };
-  } catch { return { captured: [] }; }
-}
-const saveProgress = p => localStorage.setItem(KEY_PROGRESS, JSON.stringify(p));
+const KEY_PROGRESS = 'iaukuai-progress', KEY_TRIP = 'iaukuai-trip', KEY_LEVEL = 'iaukuai-level', KEY_DEMO = 'iaukuai-demo';
 /* 這一趟（遺物、擲筊、答題）存在 sessionStorage：重新整理還在，關掉分頁就清空。
    收服的妖怪、銅錢、圖卡和日記存在 localStorage，關掉瀏覽器也還在。 */
 const tripStore = sessionStorage;
-function resetAll() { localStorage.removeItem(KEY_PROGRESS); [KEY_TRIP, KEY_LEVEL].forEach(k => tripStore.removeItem(k)); }
+/* 展示模式：網址帶 ?demo=all 進來，這個分頁當作 14 隻都收服（之後換頁不用再帶參數）。
+   進度改存在這個分頁（sessionStorage），關掉分頁就結束，玩家原本的紀錄不動。
+   第一次進來先寫好全部收服的進度，再拿掉網址參數重新載入一次 */
+const isDemo = () => tripStore.getItem(KEY_DEMO) === '1';
+const progressStore = () => isDemo() ? tripStore : localStorage;
+if (new URLSearchParams(location.search).get('demo') === 'all') {
+  tripStore.setItem(KEY_DEMO, '1');
+  loadList().then(l => {
+    tripStore.setItem(KEY_PROGRESS, JSON.stringify({ captured: l.map(y => y.id) }));
+    location.replace(location.pathname + location.hash);
+  });
+}
+function getProgress() {
+  try {
+    const captured = JSON.parse(progressStore().getItem(KEY_PROGRESS))?.captured;
+    return { captured: Array.isArray(captured) ? captured : [] };
+  } catch { return { captured: [] }; }
+}
+const saveProgress = p => progressStore().setItem(KEY_PROGRESS, JSON.stringify(p));
+/* 清除紀錄；展示模式只結束展示（清掉這個分頁的進度），不動玩家原本的紀錄 */
+function resetAll() {
+  if (isDemo()) [KEY_DEMO, KEY_PROGRESS].forEach(k => tripStore.removeItem(k));
+  else localStorage.removeItem(KEY_PROGRESS);
+  [KEY_TRIP, KEY_LEVEL].forEach(k => tripStore.removeItem(k));
+}
 function getTrip() { try { return JSON.parse(tripStore.getItem(KEY_TRIP)); } catch (e) { return null; } }
 const saveTrip = t => tripStore.setItem(KEY_TRIP, JSON.stringify(t));
 const clearTrip = () => tripStore.removeItem(KEY_TRIP);
-/* 再玩一次的註記：已收服的妖怪再玩一次只是純玩，畫面左上一直標著，提醒這趟不會改變紀錄 */
+/* 左上的註記：再玩一次（已收服的妖怪純玩）和展示模式都標著，提醒不會改變紀錄。展示模式每一頁都標，關卡裡不再另標「再玩一次」 */
 function replayNote(on) {
   const note = document.getElementById('replay-note');
-  if (!on) return note?.remove();
-  if (!note) document.body.append(el('p', { class: 'replay-note', id: 'replay-note' }, '再玩一次（不改變紀錄）'));
+  if (!on && !isDemo()) return note?.remove();
+  if (!note) document.body.append(el('p', { class: 'replay-note', id: 'replay-note' }, isDemo() ? '展示模式（不改變紀錄）' : '再玩一次（不改變紀錄）'));
 }
 /* 離開這一趟前先跳的彈窗；lose = 這一趟的進度會不會作廢（會的話多一句提醒），place = 要去哪 */
 const askLeave = (lose = true, place = '地圖頁') => ask(el('div', {}, el('h2', {}, `要回${place}嗎？`),
@@ -342,10 +359,12 @@ const param = k => new URLSearchParams(location.search).get(k);
 const hash = () => decodeURIComponent(location.hash.slice(1));
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
-/* 右上「清除紀錄」：問過再清掉全部紀錄（收服、銅錢、圖卡、日記、這一趟），回到開場 */
+/* 右上「清除紀錄」：問過再清掉全部紀錄（收服、銅錢、圖卡、日記、這一趟），回到開場；展示模式則是結束展示 */
 async function clearRecord() {
-  const ok = await ask(el('div', {}, el('h2', {}, '要清除紀錄嗎？'),
-    el('p', {}, '所有紀錄都會清除，清除後救不回來。')), { yes: '清除紀錄', no: '取消' });
+  const ok = await ask(isDemo()
+    ? el('div', {}, el('h2', {}, '要結束展示模式嗎？'), el('p', {}, '你原本的紀錄不會改變。'))
+    : el('div', {}, el('h2', {}, '要清除紀錄嗎？'), el('p', {}, '所有紀錄都會清除，清除後救不回來。')),
+    { yes: isDemo() ? '結束展示' : '清除紀錄', no: '取消' });
   if (ok) { resetAll(); location.href = 'index.html'; }
 }
 
@@ -391,6 +410,7 @@ function topBar({ inLevel = false, onLeave = null, map = null, skip = null } = {
       soundButton(),
       el('button', { class: 'tool', onclick: clearRecord }, '清除紀錄'))));
   cornerButtons(inLevel ? onLeave : map, skip);
+  if (isDemo()) replayNote(true);
   /* 工具列的高度（手機會變兩行）存成 --topbar-h，讓黏在它下面的東西（執念力場的命數條）知道要停在哪 */
   const bar = document.querySelector('.topbar');
   new ResizeObserver(() => document.documentElement.style.setProperty('--topbar-h', `${bar.offsetHeight}px`)).observe(bar);

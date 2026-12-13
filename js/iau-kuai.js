@@ -33,19 +33,21 @@
   const N = Y.name;
   const simple = Y.faction === 'good' || Y.faction === 'neutral'; // 好妖、中立：只有 1 題，沒有好感／反感、沒有執念力場
 
-  /* 這一趟的資料來自地圖頁；直接打開這個網址 = 預覽模式（不存檔，遺物和擲筊可以用網址參數指定） */
+  /* 這一趟的資料來自地圖頁；直接打開這個網址 = 預覽模式（不存檔，遺物、擲筊、從第幾題開始可以用網址參數指定：
+     &relic=mingpan、&jiaobei=反反、&q=2；q 只有壞妖有用，直接打開第 q 題） */
   let trip = getTrip();
   preview = !trip || trip.id !== id;
   if (preview) {
     trip = { id, relic: param('relic') || null, jiaobei: param('jiaobei') || '正正' };
   }
+  const firstQ = preview ? Math.max(0, Math.min((Y.dialogue || []).length - 1, (Number(param('q')) || 1) - 1)) : 0;
   const rollEffect = settings.jiaobei.find(roll => roll.result === trip.jiaobei)?.id;
   const startAnger = settings.jiaobei.find(roll => roll.id === 'startAnger')?.anger || 0; // 反反：一開始的反感
 
   /* 關卡進度：每一步做完就存，重新整理會回到同一步。
      選項一按下去就算數，重新整理也不能反悔；只有「回地圖頁」會把這一趟作廢。 */
   const fresh = () => ({
-    id, faction: Y.faction, favor: 0, anger: rollEffect === 'startAnger' && !simple ? startAnger : 0, q: 0, answered: false, answers: [], wrong: [],
+    id, faction: Y.faction, favor: 0, anger: rollEffect === 'startAnger' && !simple ? startAnger : 0, q: firstQ, answered: false, answers: [], wrong: [],
     order: (Y.dialogue || []).map(q => shuffle((q.options || []).map((_, i) => i))),
     relicUsed: false, mingpanOn: false, angerCancelled: false,
     points: null, hp: null, shopItems: null, cart: [], bag: null, fighting: false,
@@ -103,7 +105,7 @@
   const ORDER = ['arrive', 'talk', 'review', 'shop', 'battle', 'capture'];
   const furthest = () => S.result === '收服' ? 'capture' : S.bag ? 'battle' : S.points !== null ? 'shop' : 'talk';
   function show() {
-    let want = ORDER.includes(hash()) ? hash() : (S.answers.length || S.points !== null ? furthest() : 'arrive');
+    let want = ORDER.includes(hash()) ? hash() : (S.answers.length || S.q || S.points !== null ? furthest() : 'arrive');
     if (want === 'arrive' && Y.faction === 'neutral') { want = 'talk'; if (!S.wrong.length) playIntro = true; } // 中立沒有阿嬤的痕跡，直接進題目
     if (ORDER.indexOf(want) > ORDER.indexOf(furthest())) want = furthest();
     if (S.fighting && ORDER.indexOf(want) < ORDER.indexOf('battle')) want = S.result === '收服' ? 'capture' : 'battle';
